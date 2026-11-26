@@ -153,7 +153,7 @@ greyed, the marker goes black, and nothing - throttle, release, a rolling start,
 - **Any part of one train touching any part of another.** Every car's body box against every
   car of every other train within reach, an exact oriented-box test in 3D (so a train on a bridge
   does not touch one in the tunnel under it). Both trains derail. Trains do not see each other,
-  so nothing brakes for a train ahead - keeping them apart is step 9's blocks.
+  so nothing brakes for a train ahead - keeping them apart is step 10's blocks.
 - **Running into points set against it**, at any speed above a crawl, or **into a buffer it found
   too late** - above.
 

@@ -85,9 +85,15 @@ The throwaway script need not live in the project: `--script C:/absolute/path/sh
 
 ## Sandbox
 
-The agent sandbox (`/etc/sandbox-persistent.sh` is sourced before every command) needs three
+The agent sandbox (`/etc/sandbox-persistent.sh` is sourced before every command) needs four
 things remembered; the sandbox's own long notes are excluded from context on purpose:
 
+- **Work done in a git worktree is handed back as a patch file the user applies, not a merge.**
+  Write it into the repo itself, where the user's shell sees it - not `~` or `/tmp`, which are
+  the sandbox's own: `git diff <base> HEAD > <repo root>/.claude/worktrees/<name>.patch`.
+  The user applies it from the main checkout with `git apply .claude/worktrees/<name>.patch`.
+  Say so in the final report, with that command. Never merge. A subagent in its own worktree
+  does the same and returns the patch path to its caller.
 - If `godot` or another tool is missing from `PATH`, run it through `bash -l -c "..."`.
 - **Never put shell completion scripts into `/etc/sandbox-persistent.sh`** - it breaks every
   later command silently.
@@ -164,7 +170,7 @@ Breaking any of these looks like it works:
   stop both directions, and the side the mast stands on is derived from `governs`, not authored.
 - **`TrackWalker.walk()` replaces arithmetic on `Train.distance`**, for driving *and* for body
   placement, because plain addition stops at a rail's own ends — exactly what turnouts exist to
-  get past. Step 9's block locking is the same walk with the length turned up.
+  get past. Step 10's block locking is the same walk with the length turned up.
 - **Left click is the only way to throw a turnout or change a signal** — the 3D model or the
   floating widget. There is no keyboard path and there should not be one.
 

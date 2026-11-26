@@ -40,7 +40,7 @@ between its two ends, and a train is refused the moment its **leading end** touc
 rather than when its middle does (it looks ahead from its leading end to find the obstruction,
 then moves the centre no further than that allows).
 
-Step 9's block locking wants the same walk with the length turned up: look ahead and report
+Step 10's block locking wants the same walk with the length turned up: look ahead and report
 what the train will reach.
 
 **Explicit vs. derived level data.** `diverge_towards` and `branch_end` are authored by hand.
@@ -49,7 +49,7 @@ lets one script be a left-hand turnout, a right-hand one, a turnout on a curve o
 
 **Points thrown under a train derail it** (step 5). "Under" means more than 5 cm inside both of
 its ends: a train held at the points stands with its leading end on them, and throwing them is how
-the player lets it through. Step 9 makes occupancy lock them, so the player cannot.
+the player lets it through. Step 10 makes occupancy lock them, so the player cannot.
 
 `Turnout.throw_points()` is the single entry point for throwing, whoever throws it, and
 `position_changed` fires whenever the points move. A compound assembly — three-way, crossover,

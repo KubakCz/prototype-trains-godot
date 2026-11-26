@@ -26,7 +26,7 @@ extends RefCounted
 ## Every walk records the stretches of rail it covered in [member Step.spans],
 ## and [method Step.locate] turns an arc length along the walk back into a place
 ## on a rail - which is how every car of a [Train] finds the track under its two
-## ends. Step 9's block locking wants exactly this walk with the length turned
+## ends. Step 10's block locking wants exactly this walk with the length turned
 ## up: look ahead from a train and report what it will reach.
 
 ## Distances closer together than this count as the same point on a rail. Also

@@ -41,7 +41,7 @@ Plan of prototype implementation.
   * It must be clear which direction the UI belongs to
   * When multiple signals are close to each other, the UI should shift so it doesn't overlap
   * When too far away, the UI should colapse to a point that uncolapses when mouse is over it
-* The code must count on with extensions in steps 7 and 8
+* The code must count on with extensions in later steps
 
 ## 4. Compound Turnouts *(done)*
 
@@ -108,8 +108,17 @@ Plan of prototype implementation.
 * UI representation of the train route is not decided yet - implement two approaches that are switchable
   *   Colored icons above each train; the frontmost is the next one
   *   A list with trains and destinations - another panel like our debug menus, contains a list of trains in arrival order (one line = circle with corresponding train color + stripe, list of stations (option for only colored icons or colored icons with names for testing purposes))
- 
-## 8. Menu and game modes
+
+## 8. UI improvements
+
+* Debug UI should be hidden by default. You can open it by pressing '~' key ('`' symbol on english keyboard, but the shortcut should be bound to key)
+* Routes UI should be split into two sections - debug part (settings and switches) and the actuall user information. The debug part stays as is and is hidden with the rest of the UI. The new list of routes should be present all the time in the left lower corner (if enabled by settings)
+* All this 2D UI must be drawn over all the 3D UI elements
+* New collapse mode for signals UI (will be default) - always collapsed. The collapsed arrows should have slight outline so two overlapping arrows are distinguishable. And specific for the collapsed mode, the outline should change on hover so it's clear which signal is being controlled.
+* New mode and defaults for turnouts - uncolapse on hover (new default). The UI stays as the circle until hover over with a mouse. Also, set NO_TEXT as default option
+* 
+
+## 9. Menu and game modes
 
 * Point system - player receives one point per train reaching an interest point from its route list
 * Game mode Endless - already present. Nothing stops you; just play forever
@@ -119,7 +128,7 @@ Plan of prototype implementation.
 * By default, when a map is opened from the editor, it starts in endless mode
 * The game has a simple menu, which allows you to choose any existing map (contains "testing" subfolder) and any game mode - click on map, then select play mode
 
-## 9. Block locking
+## 10. Block locking
 
 * Connection of trains and signals together
 * A block is a collection of one or more track segments directly connected to each other. The block starts and entds with a track end, unconnected turnout, or a signal.
@@ -135,7 +144,7 @@ Plan of prototype implementation.
 * A train cannot be let into a block if it will reach an unconnected turnout (reaching a turnout from a direction that doesn't connect to another rail) - the corresponding signal also shows a lock icon
 * Blocks have visual representation - on mouse hover over signal or turnout UI, its block is highlighted - lines following rails drawn in purplish color
 
-## 10. Simple editor
+## 11. Simple editor
 
 TODO
 

@@ -103,7 +103,7 @@ func test_the_body_spans_two_rails_while_it_crosses_the_points() -> void:
 			"the body is drawn as a full-length chord across two rails")
 
 
-## Throwing points under a train derails it - step 9 is what will stop the player
+## Throwing points under a train derails it - step 10 is what will stop the player
 ## doing it by accident. It stops on the spot, for good, and nothing it does after
 ## moves it again.
 func test_points_thrown_under_a_train_derail_it() -> void:

@@ -130,7 +130,7 @@ went through every stop - and is freed.
   buffer for ever.
 - An `IN` track does not take a train off, even its destination's.
 
-Nothing here scores. `Train.reached` and `route_finished` are the hooks step 8's points are
+Nothing here scores. `Train.reached` and `route_finished` are the hooks step 9's points are
 built on.
 
 ## The spawner
@@ -173,7 +173,7 @@ added under `trains_parent` (a sibling called `Trains` unless set). Exports: `ma
 The spawner's sector is the stretch up to one signal, not a block: **past that signal trains do
 not look for each other.** It stops a train being put on top of, or behind, one that is still
 waiting to come in; a train the player has let in and held at the next red, with another running
-up behind it, is a collision waiting to happen until step 9
+up behind it, is a collision waiting to happen until step 10
 ([further_development.md](further_development.md)).
 
 ## Liveries

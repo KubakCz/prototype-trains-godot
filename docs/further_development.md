@@ -9,7 +9,7 @@ This is the implementers' side of the plan. **The plan itself is
 edit it.** When a step is finished, its notes for the future go here instead, under the heading
 of the step they are aimed at.
 
-## Step 8 — Menu and game modes
+## Step 9 — Menu and game modes
 
 **The points are already half there.** `Train.reached(point)` fires each time a train stands at a
 station of its route and `Train.route_finished(completed)` when it leaves by its destination;
@@ -25,7 +25,7 @@ if a mode wants different ones (`TestCase.load_scene(path, prepare)` does exactl
 The spawner has no end. A timed or target mode needs a way to stop it spawning and to say
 "the round is over"; neither exists.
 
-## Step 9 — Block locking
+## Step 10 — Block locking
 
 Mostly `TrackWalker.walk()` with the length turned up: walk ahead from a train and collect the
 rails, turnouts and signals it will reach. Every walk now records what it covered in
@@ -140,7 +140,7 @@ block". `Train.derailment(reason)` fires for every derailment, which is the hook
   the terrain's features. If real levels get hillier, per-segment subdivision may be worth
   adding — see [level_authoring.md](level_authoring.md).
 
-## Step 10 — Simple editor
+## Step 11 — Simple editor
 
 Placement is numeric on purpose: step 2 left gizmo-drag placement here, along with running
 **Align Branch To Turnout** as part of editing rather than as a manual button press. What the
