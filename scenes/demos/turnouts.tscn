@@ -1,4 +1,4 @@
-[gd_scene load_steps=16 format=3]
+[gd_scene load_steps=17 format=3]
 
 [ext_resource type="Script" path="res://scripts/world/ground.gd" id="1_ground"]
 [ext_resource type="Script" path="res://scripts/rails/rail.gd" id="2_rail"]
@@ -11,6 +11,7 @@
 [ext_resource type="Resource" path="res://rolling_stock/passenger_locomotive.tres" id="loco_passenger"]
 [ext_resource type="Resource" path="res://rolling_stock/shunting_locomotive.tres" id="loco_shunting"]
 [ext_resource type="Script" path="res://scripts/track/track_mesher.gd" id="track_mesher"]
+[ext_resource type="Script" path="res://scripts/debug/debug_column.gd" id="debug_column"]
 
 [sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
 sky_horizon_color = Color(0.66, 0.7, 0.74, 1)
@@ -146,11 +147,19 @@ far = 2000.0
 
 [node name="DebugUi" type="CanvasLayer" parent="."]
 
+[node name="MarkerOverlay" type="Control" parent="DebugUi" node_paths=PackedStringArray("camera")]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("8_overlay")
+camera = NodePath("../../CameraRig/Camera3D")
+
 [node name="Panels" type="VBoxContainer" parent="DebugUi"]
 offset_left = 12.0
 offset_top = 12.0
 mouse_filter = 2
 theme_override_constants/separation = 8
+script = ExtResource("debug_column")
 
 [node name="TrainDebugPanel" type="PanelContainer" parent="DebugUi/Panels"]
 layout_mode = 2
@@ -164,10 +173,3 @@ size_flags_horizontal = 0
 mouse_filter = 2
 script = ExtResource("7_turnouts")
 overlay = NodePath("../../MarkerOverlay")
-
-[node name="MarkerOverlay" type="Control" parent="DebugUi" node_paths=PackedStringArray("camera")]
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("8_overlay")
-camera = NodePath("../../CameraRig/Camera3D")

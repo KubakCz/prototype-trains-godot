@@ -391,12 +391,15 @@ static func trains_text(trains: Array[Dictionary], train_script: String,
 	return lines
 
 
-## The camera rig, and the debug UI: [param panels] stacked top left, each
-## [code][name, script, uses_overlay][/code], then the marker overlay if
-## [param overlay_script] names one. [param rig] holds script, origin (whole metres), yaw,
+## The camera rig, and the UI layer: the marker overlay if [param overlay_script] names
+## one, the route list if [param route_list_script] does, then the debug column
+## ([param column_script]) with [param panels] stacked in it top left, each
+## [code][name, script, uses_overlay][/code]. In that order because child order is
+## draw order: everything flat goes over the markers floating on the track, and the
+## debug column over the rest. [param rig] holds script, origin (whole metres), yaw,
 ## pitch, zoom and max_zoom.
-static func camera_and_ui_text(rig: Dictionary, panels: Array,
-		overlay_script := "") -> PackedStringArray:
+static func camera_and_ui_text(rig: Dictionary, column_script: String, panels: Array,
+		overlay_script := "", route_list_script := "") -> PackedStringArray:
 	var origin: Vector3i = rig["origin"]
 	var lines := PackedStringArray([
 		'[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("camera")]',
@@ -414,11 +417,32 @@ static func camera_and_ui_text(rig: Dictionary, panels: Array,
 		"",
 		'[node name="DebugUi" type="CanvasLayer" parent="."]',
 		"",
+	])
+	if overlay_script != "":
+		lines.append_array([
+			'[node name="MarkerOverlay" type="Control" parent="DebugUi" '
+					+ 'node_paths=PackedStringArray("camera")]',
+			"anchor_right = 1.0",
+			"anchor_bottom = 1.0",
+			"mouse_filter = 2",
+			'script = ExtResource("%s")' % overlay_script,
+			'camera = NodePath("../../CameraRig/Camera3D")',
+			"",
+		])
+	if route_list_script != "":
+		lines.append_array([
+			'[node name="RouteList" type="PanelContainer" parent="DebugUi"]',
+			"mouse_filter = 2",
+			'script = ExtResource("%s")' % route_list_script,
+			"",
+		])
+	lines.append_array([
 		'[node name="Panels" type="VBoxContainer" parent="DebugUi"]',
 		"offset_left = 12.0",
 		"offset_top = 12.0",
 		"mouse_filter = 2",
 		"theme_override_constants/separation = 8",
+		'script = ExtResource("%s")' % column_script,
 		"",
 	])
 	for panel: Array in panels:
@@ -432,16 +456,5 @@ static func camera_and_ui_text(rig: Dictionary, panels: Array,
 		if with_overlay:
 			lines.append('overlay = NodePath("../../MarkerOverlay")')
 		lines.append("")
-	if overlay_script != "":
-		lines.append_array([
-			'[node name="MarkerOverlay" type="Control" parent="DebugUi" '
-					+ 'node_paths=PackedStringArray("camera")]',
-			"anchor_right = 1.0",
-			"anchor_bottom = 1.0",
-			"mouse_filter = 2",
-			'script = ExtResource("%s")' % overlay_script,
-			'camera = NodePath("../../CameraRig/Camera3D")',
-			"",
-		])
 	return lines
 #endregion

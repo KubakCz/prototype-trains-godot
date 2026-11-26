@@ -17,8 +17,14 @@ func before_each() -> void:
 
 
 func after_each() -> void:
-	RouteIcons.mode = RouteIcons.Mode.ICONS
+	RouteIcons.mode = RouteIcons.Mode.BOTH
+	RouteListView.show_names = false
 	InterestPoint.show_names = true
+
+
+## The player's list in the bottom left corner - the panel only holds its switches.
+func _hud() -> RouteListHud:
+	return demo.get_node("DebugUi/RouteList") as RouteListHud
 
 
 func _panel(script: GDScript) -> DebugPanel:
@@ -177,14 +183,54 @@ func test_the_icons_grow_with_the_ui_scale() -> void:
 	assert_near(at_two / at_one, 2.0, 0.01, "twice the UI scale, twice the icon")
 
 
+## A stop reached stays at the front of the row while the train stands there, wiping
+## away like a clock, and leaves it when the train does.
 func test_the_next_stop_leaves_the_row_when_it_is_reached() -> void:
 	var train := make_train(express_type, north_main, 320.0, 1, stops([central, halt, east_gate]))
 	await drive_until(func() -> bool: return train.dwelling_at != null)
+	# The clock runs fast here and the stop is short: make it a long one, 60 % gone.
+	train._dwell_total = 1000.0
+	train._dwell_left = 400.0
 	await frames(2)
 	var icons := train.route_icons()
-	assert_eq(icons.icon_count(), 2, "two stops are left")
-	assert_eq(icons.points(), stops([halt, east_gate]), "the Halt and the gate")
+	assert_true(icons.is_dwelling(), "standing at Central, Central stays up front")
+	assert_eq(icons.points(), stops([central, halt, east_gate]), "ahead of the Halt and the gate")
+	assert_eq(train.remaining_stops(), stops([halt, east_gate]), "though it counts as reached")
+	var image := icons.icons()[0].texture.get_image()
+	var half := RouteIcons._TEXTURE_SIZE / 2
+	assert_less(image.get_pixel(half + 20, half).a, 0.1, "past halfway, its right half is gone")
+	assert_greater(image.get_pixel(half - 20, half).a, 0.9, "and its left half is left")
+	train._dwell_left = 0.01
+	await drive_until(func() -> bool: return train.dwelling_at == null)
+	await frames(2)
+	assert_false(icons.is_dwelling(), "once it leaves")
+	assert_eq(icons.points(), stops([halt, east_gate]), "only the Halt and the gate are left")
 	assert_true(_corner_is_empty(icons.icons()[0].texture), "the Halt, a circle, is next")
+
+
+## The wipe goes round clockwise from twelve: at a half the left half is left, at three
+## quarters only the top left quarter.
+func test_the_clock_wipe_goes_clockwise_from_twelve() -> void:
+	var size := RouteIcons._TEXTURE_SIZE
+	var c := size / 2
+	var r := size / 4
+	var probes := {"top right": Vector2i(c + r, c - r), "bottom right": Vector2i(c + r, c + r),
+			"bottom left": Vector2i(c - r, c + r), "top left": Vector2i(c - r, c - r)}
+	var shown := {
+		RouteIcons.CLOCK_STEPS: ["top right", "bottom right", "bottom left", "top left"],
+		RouteIcons.CLOCK_STEPS / 2: ["bottom left", "top left"],
+		RouteIcons.CLOCK_STEPS / 4: ["top left"],
+		0: [],
+	}
+	for square: bool in [false, true]:
+		for steps: int in shown:
+			var image := RouteIcons._texture(square, steps).get_image()
+			for corner: String in probes:
+				var at: Vector2i = probes[corner]
+				var expected: bool = corner in shown[steps]
+				assert_eq(image.get_pixel(at.x, at.y).a > 0.5, expected, "%s, %d steps left: %s %s"
+						% ["square" if square else "circle", steps, corner,
+						"shows" if expected else "is gone"])
 
 
 func test_a_train_without_a_route_shows_no_icons() -> void:
@@ -214,14 +260,13 @@ func test_a_wreck_shows_no_icons() -> void:
 
 
 func test_the_list_has_a_line_per_train_in_the_order_they_came() -> void:
-	var panel := _panel(RouteListPanel) as RouteListPanel
 	RouteIcons.mode = RouteIcons.Mode.LIST
 	var first := make_train(express_type, north_main, 100.0, 1, stops([central, east_gate]))
 	var second := make_train(local_type, south_main, 500.0, -1, stops([central, west_gate]), 1)
 	var third := make_train(loaded_type, factory_siding, 60.0, 1, stops([factory, west_gate]), 3, 1.0)
 	await frames(3)
-	var view := panel.view()
-	assert_true(view.visible, "the list is showing")
+	var view := _hud().view()
+	assert_true(_hud().visible, "the list is showing")
 	assert_eq(view.rows(), [first, second, third] as Array[Train], "oldest at the top")
 	assert_greater(view.custom_minimum_size.y, view.row_count() * RouteListView.ROW_HEIGHT - 1.0,
 			"with room for every line")
@@ -230,17 +275,49 @@ func test_the_list_has_a_line_per_train_in_the_order_they_came() -> void:
 	assert_eq(view.rows(), [first, third] as Array[Train], "a train that leaves drops off the list")
 
 
-func test_the_panel_row_switches_between_the_icons_and_the_list() -> void:
+func test_the_panel_row_cycles_the_icons_the_list_and_both() -> void:
 	var panel := _panel(RouteListPanel) as RouteListPanel
+	var train := _standing(stops([central, east_gate]))
 	await frames(2)
-	assert_eq(RouteIcons.mode, RouteIcons.Mode.ICONS, "the icons are the default")
-	assert_false(panel.view().visible, "and the list is hidden")
+	assert_eq(RouteIcons.mode, RouteIcons.Mode.BOTH, "the list and the icons are the default")
+	assert_true(_hud().visible and train.route_icons().visible, "so both are showing")
 	panel.control_buttons()[0].pressed.emit()
 	await frames(2)
-	assert_eq(RouteIcons.mode, RouteIcons.Mode.LIST, "the first row switches to the list")
-	assert_true(panel.view().visible, "which shows")
+	assert_eq(RouteIcons.mode, RouteIcons.Mode.ICONS, "the first row goes to the icons alone")
+	assert_true(train.route_icons().visible and not _hud().visible, "and the list goes")
 	panel.control_buttons()[0].pressed.emit()
-	assert_eq(RouteIcons.mode, RouteIcons.Mode.ICONS, "and back")
+	await frames(2)
+	assert_eq(RouteIcons.mode, RouteIcons.Mode.LIST, "then to the list alone")
+	assert_true(_hud().visible and not train.route_icons().visible, "and the icons go")
+	panel.control_buttons()[0].pressed.emit()
+	assert_eq(RouteIcons.mode, RouteIcons.Mode.BOTH, "and back to both")
+
+
+## The list shows the stop being worked the same way: up front, wiping away clockwise.
+func test_the_list_wipes_the_station_a_train_stands_at() -> void:
+	RouteIcons.mode = RouteIcons.Mode.LIST
+	var train := make_train(express_type, north_main, 320.0, 1, stops([central, halt, east_gate]))
+	await drive_until(func() -> bool: return train.dwelling_at != null)
+	train._dwell_total = 1000.0
+	train._dwell_left = 400.0
+	await frames(2)
+	var view := _hud().view()
+	assert_eq(view.stops_of(train), stops([central, halt, east_gate]), "Central leads the line")
+	var size := RouteListView.ICON_SIZE
+	var parts := RouteListView.wiped_shape(false, Vector2.ZERO, 1.0 - train.dwell_progress())
+	assert_false(parts.is_empty(), "with something left of it")
+	var right_half := false
+	var left_half := false
+	for part in parts:
+		right_half = right_half or Geometry2D.is_point_in_polygon(Vector2(size * 0.85, size * 0.5), part)
+		left_half = left_half or Geometry2D.is_point_in_polygon(Vector2(size * 0.15, size * 0.5), part)
+	assert_false(right_half, "past halfway, its right half is gone")
+	assert_true(left_half, "and its left half is left")
+	assert_true(RouteListView.wiped_shape(true, Vector2.ZERO, 0.0).is_empty(), "all gone at the end")
+	train._dwell_left = 0.01
+	await drive_until(func() -> bool: return train.dwelling_at == null)
+	await frames(2)
+	assert_eq(view.stops_of(train), stops([halt, east_gate]), "and off the line once it leaves")
 
 
 func test_the_list_can_name_its_stops() -> void:
@@ -248,24 +325,23 @@ func test_the_list_can_name_its_stops() -> void:
 	RouteIcons.mode = RouteIcons.Mode.LIST
 	make_train(express_type, north_main, 100.0, 1, stops([central, east_gate]))
 	await frames(3)
-	var narrow := panel.view().custom_minimum_size.x
+	var narrow := _hud().view().custom_minimum_size.x
 	panel.control_buttons()[1].pressed.emit()
 	await frames(3)
-	assert_true(panel.view().show_names, "the second row turns the names on")
+	assert_true(RouteListView.show_names, "the second row turns the names on")
 	# By how much depends on the font the display server hands out - it was exactly 40 px
 	# under Xvfb - so only that it grew.
-	assert_greater(panel.view().custom_minimum_size.x, narrow + 3.0, "and the list is wider for them")
+	assert_greater(_hud().view().custom_minimum_size.x, narrow + 3.0, "and the list is wider for them")
 
 
 func test_the_list_is_drawn() -> void:
 	# Drawing is the one thing a headless run cannot look at; it can at least run it.
-	var panel := _panel(RouteListPanel) as RouteListPanel
 	RouteIcons.mode = RouteIcons.Mode.LIST
 	var train := make_train(express_type, north_main, 100.0, 1, stops([central, east_gate]))
 	train.livery = Livery.random(RandomNumberGenerator.new())
-	panel.view().show_names = true
+	RouteListView.show_names = true
 	await frames(4)
-	assert_eq(panel.view().row_count(), 1, "the train is listed")
+	assert_eq(_hud().view().row_count(), 1, "the train is listed")
 
 
 func test_the_interest_panel_lists_the_points_and_switches_the_names() -> void:

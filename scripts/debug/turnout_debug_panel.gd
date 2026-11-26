@@ -41,6 +41,7 @@ func _panel_controls() -> Array[String]:
 	if overlay != null:
 		rows.append(_cycle_row("overlay", overlay.mode_label()))
 		rows.append(_cycle_row("schematic text", overlay.turnout_caption_label()))
+		rows.append(_cycle_row("collapse", overlay.turnout_collapse_label()))
 	rows.append(_cycle_row("rail lines", _on_off(_rail_lines)))
 	return rows
 
@@ -48,13 +49,15 @@ func _panel_controls() -> Array[String]:
 func _panel_control_pressed(index: int) -> void:
 	if overlay == null:
 		# Only the rail-lines row is there.
-		index += 2
+		index += 3
 	match index:
 		0:
 			overlay.cycle_mode()
 		1:
 			overlay.cycle_turnout_caption()
 		2:
+			overlay.cycle_turnout_collapse()
+		3:
 			_set_rail_lines(not _rail_lines)
 
 

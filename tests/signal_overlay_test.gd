@@ -103,7 +103,7 @@ func test_a_turnout_widget_is_captioned_as_the_overlay_says() -> void:
 ## The problem step 3 was asked to solve: three signals within eight metres of
 ## each other whose widgets, left alone, would sit on top of one another.
 func test_widgets_that_would_cover_each_other_are_shifted_apart() -> void:
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WHEN_CROWDED
+	_use_rule(MarkerOverlay.Collapse.WHEN_CROWDED)
 	await _look_at_signals(150.0)
 
 	var viewport := _overlay.get_viewport_rect().size
@@ -140,7 +140,7 @@ func _count_overlaps() -> int:
 
 
 func test_when_far_collapses_by_camera_distance() -> void:
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WHEN_FAR
+	_use_rule(MarkerOverlay.Collapse.WHEN_FAR)
 	_overlay.collapse_distance = 1000.0
 	await _look_at_signals(70.0)
 	var near_widget := _overlay.widget_for(home)
@@ -162,7 +162,7 @@ func test_when_far_collapses_by_camera_distance() -> void:
 ## Hovering always wins, whichever rule is in force - that is the whole point of
 ## a collapsed widget being a point you can open rather than a widget you lost.
 func test_hovering_a_collapsed_widget_opens_it_again() -> void:
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WHEN_FAR
+	_use_rule(MarkerOverlay.Collapse.WHEN_FAR)
 	_overlay.collapse_distance = 10.0
 	await _settle()
 	var widget := _overlay.widget_for(home)
@@ -182,7 +182,7 @@ func test_hovering_a_collapsed_widget_opens_it_again() -> void:
 
 
 func test_with_distance_shrinks_a_widget_and_then_collapses_it() -> void:
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WITH_DISTANCE
+	_use_rule(MarkerOverlay.Collapse.WITH_DISTANCE)
 	_overlay.reference_distance = 55.0
 	_overlay.min_scale = 0.6
 	await _look_at_signals(55.0)
@@ -202,7 +202,7 @@ func test_with_distance_shrinks_a_widget_and_then_collapses_it() -> void:
 
 ## The third rule: distance is not what decides anything, room on screen is.
 func test_when_crowded_keeps_everything_that_fits_expanded() -> void:
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WHEN_CROWDED
+	_use_rule(MarkerOverlay.Collapse.WHEN_CROWDED)
 	await _look_at_signals(400.0)
 	var collapsed := 0
 	for widget: TrackMarkerWidget in _laid_out():
@@ -220,7 +220,7 @@ func test_when_crowded_keeps_everything_that_fits_expanded() -> void:
 ## place collapse rather than being drawn on top of each other.
 func test_when_crowded_collapses_what_it_cannot_fit() -> void:
 	const CROWD := 20
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WHEN_CROWDED
+	_use_rule(MarkerOverlay.Collapse.WHEN_CROWDED)
 	var host: Node = demo.get_node("Signals")
 	for i in CROWD:
 		var extra := RailSignal.new()
@@ -246,7 +246,7 @@ func test_when_crowded_collapses_what_it_cannot_fit() -> void:
 ## drawn *under* it: a dot behind a badge still says everything a dot has to say,
 ## while a badge behind a dot has lost its name, its aspect and its direction.
 func test_a_collapsed_dot_is_drawn_under_an_open_badge() -> void:
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WHEN_FAR
+	_use_rule(MarkerOverlay.Collapse.WHEN_FAR)
 	await _look_at_signals(90.0)
 	# A threshold in the middle of the pack, so the same screen holds some of
 	# each whatever the demo layout does next.
@@ -283,7 +283,7 @@ func test_a_collapsed_dot_is_drawn_under_an_open_badge() -> void:
 ## line is behind every badge on screen. What the widget still owns is where its
 ## line is attached.
 func test_a_leader_line_leaves_the_widget_and_lands_on_its_marker() -> void:
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WHEN_FAR
+	_use_rule(MarkerOverlay.Collapse.WHEN_FAR)
 	_overlay.collapse_distance = 1000.0
 	await _settle()
 	var widget := _overlay.widget_for(home)
@@ -316,3 +316,10 @@ func test_a_signal_widget_shows_which_way_its_signal_governs() -> void:
 			"the back-to-back pair's arrows point opposite ways on screen")
 	assert_ne(forward._points_left(), backward._points_left(),
 			"so the two badges are drawn pointing in opposite directions")
+
+
+## These tests are about the rules themselves, so one rule for signals and turnouts
+## alike - the scene's turnouts would otherwise follow their own default.
+func _use_rule(rule: MarkerOverlay.Collapse) -> void:
+	_overlay.signal_collapse = rule
+	_overlay.turnout_collapse = rule

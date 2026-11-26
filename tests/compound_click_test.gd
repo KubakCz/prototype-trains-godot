@@ -41,6 +41,8 @@ func test_a_click_on_one_members_marker_cycles_the_whole_assembly() -> void:
 
 func test_a_click_on_the_widget_cycles_the_assembly_once() -> void:
 	_overlay.mode = MarkerOverlay.Mode.LEGS_AND_SCHEMATIC
+	# A click on the open widget; the default rule keeps it a dot until hovered.
+	_overlay.turnout_collapse = MarkerOverlay.Collapse.WHEN_FAR
 	await frames(4)
 	var widget := _overlay.widget_for(scissors)
 	if not assert_not_null(widget, "the scissors has a widget"):

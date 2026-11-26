@@ -22,6 +22,9 @@ const AGAINST_RAIL := -1
 ## Every train joins this group at runtime. Anything that needs to find trains -
 ## a [Crossing], another train looking for something to hit - looks here.
 const GROUP := &"trains"
+## The camera rigs, which [method focus_camera] asks to centre on a train. A group
+## rather than a class name, because the rig is not the train's to know about.
+const CAMERA_GROUP := &"camera_rigs"
 
 ## Space between two cars of one train, in metres.
 const COUPLING_GAP := CarType.COUPLING_GAP
@@ -792,6 +795,14 @@ func dwell_at(station: Station) -> void:
 		dwelling_at = null
 
 
+## How far through its stop at [member dwelling_at] the train is, from 0 to 1; 0 when
+## it is not standing at a station.
+func dwell_progress() -> float:
+	if dwelling_at == null or _dwell_total <= 0.0:
+		return 0.0
+	return clampf(1.0 - _dwell_left / _dwell_total, 0.0, 1.0)
+
+
 func _dwell(delta: float) -> void:
 	current_speed = 0.0
 	_dwell_left = maxf(_dwell_left - delta, 0.0)
@@ -871,6 +882,22 @@ static func clear_selection() -> void:
 
 func is_selected() -> bool:
 	return selected_train() == self
+
+
+## Selects this train and swings the camera round to centre on it - a double click on
+## the train or on its line in the route list. Whatever rig is looking at the level
+## does the moving ([constant CAMERA_GROUP]); a scene without one just selects.
+func focus_camera() -> void:
+	select()
+	get_tree().call_group(CAMERA_GROUP, &"focus_on", self)
+
+
+## Where the camera centres on this train: halfway between its two end cars.
+func focus_point() -> Vector3:
+	var all := cars()
+	if all.is_empty():
+		return global_position
+	return (all[0].global_position + all[-1].global_position) * 0.5
 
 
 ## A click that reaches unhandled input is one no widget or panel took. Only the
@@ -1254,6 +1281,7 @@ func _rebuild_cars() -> void:
 		car.name = "Car%d" % _cars.size()
 		add_child(car, false, Node.INTERNAL_MODE_BACK)
 		car.clicked.connect(select)
+		car.double_clicked.connect(focus_camera)
 		_cars.append(car)
 	var painted := livery != null
 	for i in types.size():

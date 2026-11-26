@@ -1,72 +1,41 @@
 class_name RouteListPanel
 extends DebugPanel
-## The second way a train's route is shown, and the switch between the two: a list of
-## trains with their stops, in the order the trains came on to the level. The first way
-## is the row of shapes floating over each train ([RouteIcons]); the panel's first row
-## picks which one is showing, and the second says whether the list names its stops or
-## leaves them as coloured shapes.
+## The switches for how a train's route is shown. The two ways are the row of shapes
+## floating over each train ([RouteIcons]) and the list of trains with their stops in
+## the bottom left corner ([RouteListHud]); the first row cycles one, the other or both,
+## the second whether the list names its stops or leaves them as coloured shapes.
+##
+## The list itself is not in here: it is the player's, and stays up when the debug
+## column is hidden.
 
-var _view: RouteListView
+## [member RouteIcons.mode]'s values as the row writes them, in the enum's order.
+const _MODE_NAMES: Array[String] = ["over the trains", "in the list", "list and over the trains"]
 
 
 func _panel_title() -> String:
 	return "Routes"
 
 
-func _build_chrome() -> void:
-	super._build_chrome()
-	_view = RouteListView.new()
-	_view.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_readout.get_parent().add_child(_view)
-
-
-func _apply_expanded() -> void:
-	super._apply_expanded()
-	if _view != null:
-		_view.visible = _list_showing()
-
-
 func _panel_controls() -> Array[String]:
 	return [
-		"routes shown: %s" % ("over the trains" if RouteIcons.mode == RouteIcons.Mode.ICONS
-				else "in the list"),
-		"list: %s" % ("icons and names" if _view != null and _view.show_names else "icons only"),
+		"routes shown: %s" % _MODE_NAMES[RouteIcons.mode],
+		"list: %s" % ("icons and names" if RouteListView.show_names else "icons only"),
 	]
 
 
 func _panel_control_pressed(index: int) -> void:
 	match index:
 		0:
-			RouteIcons.mode = (RouteIcons.Mode.LIST if RouteIcons.mode == RouteIcons.Mode.ICONS
-					else RouteIcons.Mode.ICONS)
+			RouteIcons.mode = ((RouteIcons.mode + 1) % RouteIcons.Mode.size()) as RouteIcons.Mode
 		1:
-			_view.show_names = not _view.show_names
+			RouteListView.show_names = not RouteListView.show_names
 
 
 func _panel_lines() -> Array[String]:
-	if RouteIcons.mode == RouteIcons.Mode.ICONS:
-		return ["a circle is a station, a square a way off the level;", "the next stop is the front one"]
-	return []
-
-
-func _refresh() -> void:
-	super._refresh()
-	if _view == null:
-		return
-	_view.visible = _list_showing()
-	if _view.visible:
-		var trains: Array[Train] = []
-		for node in get_tree().get_nodes_in_group(Train.GROUP):
-			var train := node as Train
-			if train != null and not train.is_queued_for_deletion():
-				trains.append(train)
-		_view.show_trains(trains)
-
-
-func _list_showing() -> bool:
-	return expanded and RouteIcons.mode == RouteIcons.Mode.LIST
-
-
-## The list as it is drawing, for tests.
-func view() -> RouteListView:
-	return _view
+	var lines: Array[String] = []
+	if RouteIcons.icons_shown():
+		lines.append_array(["a circle is a station, a square a way off the level;",
+				"the next stop is the front one"])
+	if RouteIcons.list_shown():
+		lines.append("the list is in the bottom left corner")
+	return lines

@@ -143,6 +143,7 @@ func _scene_text() -> String:
 		["Script", "res://scripts/trains/train.gd", "3_train"],
 		["Script", "res://scripts/debug/camera_rig.gd", "4_camera"],
 		["Script", "res://scripts/debug/train_debug_panel.gd", "5_panel"],
+		["Script", "res://scripts/debug/debug_column.gd", "debug_column"],
 		["Image", HEIGHTS_PATH, "6_heights"],
 		["Script", "res://scripts/track/track_mesher.gd", "7_mesher"],
 		["Script", "res://scripts/track/bridge.gd", "8_bridge"],
@@ -205,6 +206,6 @@ func _scene_text() -> String:
 	lines.append("")
 	lines.append_array(Kit.camera_and_ui_text({"script": "4_camera",
 			"origin": Vector3i(-40, 2, 0), "yaw": -20.0, "pitch": -32.0, "zoom": 260.0,
-			"max_zoom": 700.0}, [["TrainDebugPanel", "5_panel", false]]))
+			"max_zoom": 700.0}, "debug_column", [["TrainDebugPanel", "5_panel", false]]))
 	return "\n".join(lines)
 #endregion

@@ -26,6 +26,14 @@ const _COLOR_TEXT := Color(0.93, 0.94, 0.96)
 const _COLOR_GO := Color(0.25, 1.0, 0.35)
 ## A route that is not set, a signal at danger.
 const _COLOR_STOP := Color(0.85, 0.2, 0.18)
+## A collapsed widget's rim: dark, so two points lying over each other stay two,
+## and white and thicker under the pointer, so it is clear which one a click
+## changes - under [constant MarkerOverlay.Collapse.ALWAYS] the rim is all that
+## answers the hover.
+const _COLOR_RIM := Color(0.0, 0.0, 0.0, 0.8)
+const _COLOR_RIM_HOVER := Color(1.0, 1.0, 1.0)
+const _RIM_WIDTH := 1.5
+const _RIM_WIDTH_HOVER := 2.5
 
 var camera: Camera3D
 ## A dot with a leader line instead of the full widget. Set by the overlay, which
@@ -106,7 +114,7 @@ func _draw_frame(accent: Color) -> void:
 func _draw_collapsed(accent: Color) -> void:
 	var centre := size * 0.5
 	draw_circle(centre, COLLAPSED_DIAMETER * 0.5, accent)
-	draw_circle(centre, COLLAPSED_DIAMETER * 0.5, _COLOR_BACKGROUND.lightened(0.2), false, 1.5)
+	draw_circle(centre, COLLAPSED_DIAMETER * 0.5, _rim_color(), false, _rim_width())
 #endregion
 
 
@@ -193,6 +201,14 @@ func _project_anchor() -> bool:
 
 
 #region Drawing helpers
+func _rim_color() -> Color:
+	return _COLOR_RIM_HOVER if _hovered else _COLOR_RIM
+
+
+func _rim_width() -> float:
+	return _RIM_WIDTH_HOVER if _hovered else _RIM_WIDTH
+
+
 func _background_color() -> Color:
 	return _COLOR_BACKGROUND.lightened(0.3) if _hovered else _COLOR_BACKGROUND
 

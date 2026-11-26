@@ -46,11 +46,16 @@ Godot traps for `Control`s, picking, clicks and screen coordinates. Found the ha
   trains to print. Panels that stack go in a `VBoxContainer` and size themselves — with
   `size_flags_horizontal = 0` (`SHRINK_BEGIN`), or the column stretches every folded header out
   to the width of the widest open readout.
-- **Node order in a `CanvasLayer` is draw order**, and so is child order under a `Control`, with
-  the parent drawing before every child. The overlay was authored before the panels and so was
-  drawn *under* them: widgets present, clickable, invisible. `MarkerOverlay` is the last child
-  of `DebugUi` in every scene, and orders its own children so dots land under badges — see
-  [docs/ui.md](docs/ui.md).
+- **Node order in a `CanvasLayer` is draw order *and* input order**, and so is child order
+  under a `Control`, with the parent drawing before every child - and the *last* child getting
+  the pointer first. The overlay was once authored before the panels and so was drawn *under*
+  them: widgets present, clickable, invisible. Moving it last fixed that and made every marker
+  draw over the debug column; step 8 wants the reverse (flat UI over the floating markers), so
+  `MarkerOverlay` is now the **first** child of `DebugUi` in every scene, then the route list,
+  then the debug column - and a panel row lying over a marker now takes its click, which is
+  what `debug_panel_test`'s hover test had to learn. `z_index` is no substitute: it reorders
+  the drawing but not the input. The overlay orders its own children so dots land under
+  badges; see [docs/ui.md](docs/ui.md).
 - **`Control.scale` scales drawing and input but not `position`/`size`**, so any rect maths has
   to be `size * scale` by hand, and anything drawn in `_draw()` is in *unscaled* coordinates -
   a leader line measured in screen pixels has to be divided by the scale to land on its marker.

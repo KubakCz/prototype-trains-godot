@@ -30,7 +30,7 @@ func _panel_controls() -> Array[String]:
 		return []
 	return [
 		_cycle_row("signal widget", overlay.signal_style_label()),
-		_cycle_row("collapse", overlay.collapse_label()),
+		_cycle_row("collapse", overlay.signal_collapse_label()),
 	]
 
 
@@ -41,7 +41,7 @@ func _panel_control_pressed(index: int) -> void:
 		0:
 			overlay.cycle_signal_style()
 		1:
-			overlay.cycle_collapse_rule()
+			overlay.cycle_signal_collapse()
 
 
 func _collect() -> void:

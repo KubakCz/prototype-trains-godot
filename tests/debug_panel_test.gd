@@ -19,6 +19,9 @@ func before_each() -> void:
 	_scene = await load_scene("res://scenes/main.tscn")
 	_overlay = _scene.get_node("DebugUi/MarkerOverlay")
 	_panels.clear()
+	# The column starts hidden (see the tests of that below); everything else here
+	# is about the panels in it.
+	(_scene.get_node("DebugUi/Panels") as DebugColumn).shown = true
 	for child in _scene.get_node("DebugUi/Panels").get_children():
 		if child is DebugPanel:
 			_panels.append(child)
@@ -67,9 +70,9 @@ func test_the_cycle_rows_belong_to_the_body() -> void:
 	await frames(2)
 	assert_eq(_panels[0].control_buttons().size(), 2,
 			"the train section toggles the stopping strip and the collision boxes")
-	assert_eq(_panels[1].control_buttons().size(), 3,
-			"the turnout section cycles the overlay mode and the schematic text, "
-			+ "and switches the rail lines")
+	assert_eq(_panels[1].control_buttons().size(), 4,
+			"the turnout section cycles the overlay mode, the schematic text and the "
+			+ "collapse rule, and switches the rail lines")
 	assert_eq(_panels[2].control_buttons().size(), 2,
 			"the signal section cycles the widget style and the collapse rule")
 
@@ -93,16 +96,22 @@ func test_a_cycle_row_advances_the_overlay() -> void:
 	assert_true(_panels[1].control_buttons()[1].text.contains(_overlay.turnout_caption_label()),
 			"its label followed the change")
 
+	var turnout_rule := _overlay.turnout_collapse
+	_panels[1].control_buttons()[2].pressed.emit()
+	assert_ne(_overlay.turnout_collapse, turnout_rule, "the third turnout row cycled its collapse rule")
+	assert_true(_panels[1].control_buttons()[2].text.contains(_overlay.turnout_collapse_label()),
+			"its label followed the change")
+
 	var style := _overlay.signal_style
-	var rule := _overlay.collapse_rule
+	var rule := _overlay.signal_collapse
 	_panels[2].control_buttons()[0].pressed.emit()
 	_panels[2].control_buttons()[1].pressed.emit()
 	assert_ne(_overlay.signal_style, style, "the first signal row cycled the widget style")
-	assert_ne(_overlay.collapse_rule, rule, "the second cycled the collapse rule")
+	assert_ne(_overlay.signal_collapse, rule, "the second cycled the collapse rule")
 
 
 ## The rails' own line drawing is off now that the track is a real mesh, and the
-## turnout section's third row brings it back for every rail at once - mostly
+## turnout section's fourth row brings it back for every rail at once - mostly
 ## for the chevrons showing which way each curve was drawn.
 func test_the_rail_lines_row_draws_every_rail() -> void:
 	var rails: Array[Rail] = []
@@ -113,14 +122,14 @@ func test_the_rail_lines_row_draws_every_rail() -> void:
 		assert_false(rail.debug_draw, "%s opens without its line drawing" % rail.name)
 	_panels[1].expanded = true
 	await frames(2)
-	var row := _panels[1].control_buttons()[2]
+	var row := _panels[1].control_buttons()[3]
 	assert_true(row.text.contains("off"), "the row says the lines are off")
 	row.pressed.emit()
 	await frames(1)
 	for rail in rails:
 		assert_true(rail.debug_draw, "%s draws its lines once the row is pressed" % rail.name)
-	assert_true(_panels[1].control_buttons()[2].text.contains("on"), "and the row says so")
-	_panels[1].control_buttons()[2].pressed.emit()
+	assert_true(_panels[1].control_buttons()[3].text.contains("on"), "and the row says so")
+	_panels[1].control_buttons()[3].pressed.emit()
 	for rail in rails:
 		assert_false(rail.debug_draw, "%s stops again on the second press" % rail.name)
 
@@ -134,7 +143,7 @@ func test_the_readout_marks_what_the_mouse_is_on() -> void:
 		return
 	# Distance is irrelevant under this rule, so the widget is open whatever the
 	# camera is doing, and its rect is a place the pointer can be put.
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WHEN_CROWDED
+	_overlay.signal_collapse = MarkerOverlay.Collapse.WHEN_CROWDED
 	var panel := _panels[2]
 	panel.expanded = true
 	await frames(4)
@@ -151,6 +160,10 @@ func test_the_readout_marks_what_the_mouse_is_on() -> void:
 	if not assert_not_null(widget, "%s has a widget on screen" % rail_signal.name):
 		return
 	assert_eq(_marked_line(panel), "", "nothing is marked before the mouse arrives")
+	# The open section is wide enough to reach the middle of the screen, and the flat UI
+	# is drawn over the markers and takes the pointer before them - so hide the column
+	# while pointing. Its panels keep their readouts up to date while it is hidden.
+	(_panels[0].get_parent() as DebugColumn).shown = false
 
 	await hover_at(widget.get_global_rect().get_center())
 	note("marked line: '%s'" % _marked_line(panel))

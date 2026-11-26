@@ -49,13 +49,15 @@ scripts/ui/signal_widget.gd       SignalWidget       : TrackMarkerWidget
 scripts/ui/compound_turnout_widget.gd CompoundTurnoutWidget : SchematicMarkerWidget — an assembly's one control
 scripts/ui/interest_point_widget.gd InterestPointWidget : TrackMarkerWidget — a station's or connection's badge, name inside
 scripts/ui/route_list_view.gd     RouteListView : Control — the route list's drawn body
-scripts/debug/camera_rig.gd       CameraRig   : Node3D   — orbit camera (debug)
+scripts/ui/route_list_hud.gd      RouteListHud : PanelContainer — the player's route list, bottom left
+scripts/debug/camera_rig.gd       CameraRig   : Node3D   — orbit camera, centring on a train, Space / Backspace
+scripts/debug/debug_column.gd     DebugColumn : VBoxContainer — the debug panels' column, hidden until [`]
 scripts/debug/debug_panel.gd      DebugPanel  : PanelContainer — a collapsible HUD section
 scripts/debug/train_debug_panel.gd            : DebugPanel — driving keys (debug)
 scripts/debug/turnout_debug_panel.gd          : DebugPanel — turnout keys (debug)
 scripts/debug/signal_debug_panel.gd           : DebugPanel — signal + presentation keys
 scripts/debug/interest_debug_panel.gd InterestDebugPanel : DebugPanel — interest points, spawner counts, names switch
-scripts/debug/route_list_panel.gd RouteListPanel : DebugPanel — the route list and the icons/list switch
+scripts/debug/route_list_panel.gd RouteListPanel : DebugPanel — the icons/list and names switches
 
 tests/framework/test_case.gd      TestCase       : RefCounted — the base class suites extend
 tests/framework/test_runner.gd                   : SceneTree — discovery, reporting, exit code

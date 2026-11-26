@@ -444,6 +444,8 @@ func _scene_text() -> String:
 		["Script", "res://scripts/debug/interest_debug_panel.gd", "interest_panel"],
 		["Script", "res://scripts/debug/route_list_panel.gd", "route_panel"],
 		["Script", "res://scripts/ui/marker_overlay.gd", "overlay"],
+		["Script", "res://scripts/ui/route_list_hud.gd", "route_list"],
+		["Script", "res://scripts/debug/debug_column.gd", "debug_column"],
 	]:
 		lines.append('[ext_resource type="%s" path="%s" id="%s"]' % entry)
 	for type: String in _TRAIN_TYPES:
@@ -522,11 +524,11 @@ func _scene_text() -> String:
 
 func _camera_and_ui_text() -> PackedStringArray:
 	return Kit.camera_and_ui_text({"script": "camera", "origin": Vector3i(120, 0, 30),
-			"yaw": 0.0, "pitch": -55.0, "zoom": 650.0, "max_zoom": 1400.0}, [
+			"yaw": 0.0, "pitch": -55.0, "zoom": 650.0, "max_zoom": 1400.0}, "debug_column", [
 		["TrainDebugPanel", "train_panel", false],
 		["TurnoutDebugPanel", "turnout_panel", true],
 		["SignalDebugPanel", "signal_panel", true],
 		["InterestDebugPanel", "interest_panel", false],
 		["RouteListPanel", "route_panel", false],
-	], "overlay")
+	], "overlay", "route_list")
 #endregion

@@ -709,6 +709,7 @@ func _scene_text() -> String:
 		["Script", "res://scripts/rails/turnout.gd", "6_turnout"],
 		["Script", "res://scripts/debug/turnout_debug_panel.gd", "7_tpanel"],
 		["Script", "res://scripts/ui/marker_overlay.gd", "8_overlay"],
+		["Script", "res://scripts/debug/debug_column.gd", "debug_column"],
 		["Script", "res://scripts/rails/rail_signal.gd", "9_signal"],
 		["Script", "res://scripts/debug/signal_debug_panel.gd", "10_spanel"],
 		["Script", "res://scripts/rails/compound_turnout.gd", "11_compound"],
@@ -800,7 +801,7 @@ func _environment_text() -> PackedStringArray:
 
 func _camera_and_ui_text() -> PackedStringArray:
 	return Kit.camera_and_ui_text({"script": "4_camera", "origin": Vector3i(-40, 2, 0),
-			"yaw": -15.0, "pitch": -55.0, "zoom": 360.0, "max_zoom": 700.0}, [
+			"yaw": -15.0, "pitch": -55.0, "zoom": 360.0, "max_zoom": 700.0}, "debug_column", [
 		["TrainDebugPanel", "5_panel", false],
 		["TurnoutDebugPanel", "7_tpanel", true],
 		["SignalDebugPanel", "10_spanel", true],

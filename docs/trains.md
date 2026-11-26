@@ -188,9 +188,20 @@ train hears the unhandled click and, on the next physics frame, casts the same r
 nothing clickable, it deselects. A click on a signal or a turnout leaves the selection alone,
 and one on a widget or a panel never reaches it.
 
-Selecting replaces `[Tab]`, and is what the train panel's keys act on - see [ui.md](ui.md).
-Space, reverse, turn round, the consist keys and restart stay debug keys: in the game proper the
-player drives trains only through signals and points.
+A click on a train's line in the route list selects it too ([stations.md](stations.md)), and a
+**double click** - on the train or on its line - also centres the camera on it
+(`Train.focus_camera()`): the rig eases its pivot to `focus_point()`, halfway between the end
+cars, at `CameraRig.FOCUS_RATE` (there in about a third of a second), and then stays on the train -
+as it runs, stops and starts again - until the player pans by hand (the keys or a middle drag;
+orbiting and zooming keep it). A moving train is followed a little behind, the lag being its
+speed over `FOCUS_RATE`. The train finds the rig by group
+(`Train.CAMERA_GROUP`), not by class name.
+
+Selecting replaces `[Tab]`, and is what Space and the train panel's keys act on - see
+[ui.md](ui.md). **Space** (stop / go / let go) and **Backspace** (restart) are the player's since
+step 8, on the camera rig and live whether or not the debug column is showing. Reverse, turn
+round, the end behaviour and the consist keys stay debug keys: in the game proper the player
+drives trains only through signals and points - and Space, the one stop the player has.
 
 ## Debug aids
 
@@ -200,7 +211,6 @@ player drives trains only through signals and points.
 - **Collision boxes** - every car's box, as a magenta wireframe through everything.
 - **Consist keys** - `[+]` couples another of the last wagon on (a coach if there is none),
   `[-]` takes the last one off, `[L]` empties or fills the wagons.
-- **Restart** - `[Backspace]` reloads the scene, because a wreck is otherwise permanent.
 
 Both drawings are rows in the train panel.
 

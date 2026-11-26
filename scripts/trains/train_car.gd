@@ -22,6 +22,9 @@ extends Node3D
 
 ## The left mouse button on this car. The train turns it into selection.
 signal clicked
+## A double click on this car - which is also a [signal clicked]. The train turns it
+## into the camera centring on it.
+signal double_clicked
 
 const _COLOR_WIRE := Color(1.0, 0.2, 0.85)
 ## How far the load block is inset from the wagon's sides and ends.
@@ -315,3 +318,6 @@ func _on_picker_input(_camera: Node, event: InputEvent, _at: Vector3, _normal: V
 		_shape: int) -> void:
 	if event.is_action_pressed(&"interact"):
 		clicked.emit()
+		var button := event as InputEventMouseButton
+		if button != null and button.double_click:
+			double_clicked.emit()

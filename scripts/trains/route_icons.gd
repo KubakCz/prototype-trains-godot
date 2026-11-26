@@ -5,23 +5,39 @@ extends Node3D
 ## a connection, in the colour of the point - with the next stop the bigger one, at the
 ## end of the row the nose points to on screen.
 ##
+## While the train stands at a station, that station stays at the front of the row and
+## goes like a clock hand sweeping round from twelve: full when the stop begins, its
+## right half gone halfway through, only the top left quarter left at three quarters,
+## and gone when the train leaves ([method Train.dwell_progress]).
+##
 ## The icons are billboards: they always face the camera and keep one size on screen,
 ## sized in interface pixels like the station badges ([InterestPointWidget]), so they
 ## grow with the UI scale and do not shrink to nothing as the camera pulls back.
 ##
 ## Belongs to its [Train] as an internal child and is placed from it every frame. The
-## other way is the route list ([RouteListPanel]); [member mode] picks between them,
-## and only one is showing at a time.
+## other way is the route list ([RouteListHud]); [member mode] picks one or both.
 
 enum Mode {
 	## The icons over each train.
 	ICONS,
-	## The list panel, and nothing over the trains.
+	## The list in the corner, and nothing over the trains.
 	LIST,
+	## The list and the icons together. The default since step 8.
+	BOTH,
 }
 
 ## Which way routes are shown. A debug panel row.
-static var mode := Mode.ICONS
+static var mode := Mode.BOTH
+
+
+## Whether the icons over the trains are showing.
+static func icons_shown() -> bool:
+	return mode != Mode.LIST
+
+
+## Whether the route list in the corner is showing.
+static func list_shown() -> bool:
+	return mode != Mode.ICONS
 
 ## An icon's size and the gap between two, in interface pixels at UI scale 1.
 const ICON_PIXELS := 16.0
@@ -34,13 +50,17 @@ const HEIGHT := 7.0
 ## The icons' textures are drawn at this size and scaled on screen.
 const _TEXTURE_SIZE := 64
 const _OUTLINE := 5
+## The clock wipe is cut in this many steps, each a texture made once and kept.
+const CLOCK_STEPS := 60
 
-static var _circle: ImageTexture
-static var _square: ImageTexture
+## The textures by [method _texture_key].
+static var _textures: Dictionary[int, ImageTexture] = {}
 
 var _train: Train
 var _icons: Array[Sprite3D] = []
 var _points: Array[InterestPoint] = []
+## The station the row was built while standing at, at its front; null when moving.
+var _dwelling: Station
 
 
 func _ready() -> void:
@@ -61,7 +81,11 @@ func refresh() -> void:
 		remove_child(icon)
 		icon.queue_free()
 	_icons.clear()
-	_points = _train.remaining_stops()
+	_dwelling = _train.dwelling_at
+	_points = []
+	if _dwelling != null:
+		_points.append(_dwelling)
+	_points.append_array(_train.remaining_stops())
 	for i in _points.size():
 		var icon := Sprite3D.new()
 		icon.name = "Stop%d" % i
@@ -80,6 +104,10 @@ func refresh() -> void:
 
 
 func _process(_delta: float) -> void:
+	# The stop ends without the route moving on (that happened on arrival), so the
+	# station that was being worked is dropped here.
+	if _train != null and _train.dwelling_at != _dwelling:
+		refresh()
 	_place()
 
 
@@ -91,6 +119,11 @@ func icon_count() -> int:
 ## The icons, the next stop first.
 func icons() -> Array[Sprite3D]:
 	return _icons
+
+
+## Whether the front icon is the station the train is standing at, wiping away.
+func is_dwelling() -> bool:
+	return _dwelling != null
 
 
 ## The stop each icon stands for, in the same order.
@@ -108,7 +141,7 @@ func anchor() -> Vector3:
 func _place() -> void:
 	if _train == null or not is_inside_tree():
 		return
-	visible = mode == Mode.ICONS and not _train.derailed and not _icons.is_empty()
+	visible = icons_shown() and not _train.derailed and not _icons.is_empty()
 	if not visible:
 		return
 	global_position = anchor()
@@ -144,33 +177,45 @@ func _place() -> void:
 		var centre := x - pixels * 0.5
 		icon.offset = Vector2(nose_side * centre * float(_TEXTURE_SIZE) / pixels, 0.0)
 		icon.modulate = _points[i].color()
+		if i == 0 and _dwelling != null:
+			var left := ceili((1.0 - _train.dwell_progress()) * CLOCK_STEPS)
+			icon.texture = _texture(_dwelling.is_square(), left)
 		x -= pixels + GAP_PIXELS
 
 
-## A white shape with a dark rim, tinted per icon by [member Sprite3D.modulate].
-static func _texture(square: bool) -> ImageTexture:
-	if square and _square != null:
-		return _square
-	if not square and _circle != null:
-		return _circle
+## A white shape with a dark rim, tinted per icon by [member Sprite3D.modulate], with
+## [param steps] of the [constant CLOCK_STEPS] round the clock left showing - those
+## before twelve, the sweep having taken the rest clockwise.
+static func _texture(square: bool, steps := CLOCK_STEPS) -> ImageTexture:
+	steps = clampi(steps, 0, CLOCK_STEPS)
+	var key := steps * 2 + (1 if square else 0)
+	if _textures.has(key):
+		return _textures[key]
 	var size := _TEXTURE_SIZE
 	var image := Image.create(size, size, false, Image.FORMAT_RGBA8)
 	var half := float(size) * 0.5
 	var rim := Color(0.12, 0.12, 0.14)
+	# Clockwise from twelve, the angle the sweep has reached.
+	var cut := TAU * float(CLOCK_STEPS - steps) / float(CLOCK_STEPS)
 	for y in size:
 		for x in size:
-			var dx := absf(float(x) + 0.5 - half)
-			var dy := absf(float(y) + 0.5 - half)
+			var dx := float(x) + 0.5 - half
+			var dy := float(y) + 0.5 - half
 			# Distance in from the shape's edge, in pixels.
-			var inside := half - maxf(dx, dy) if square else half - Vector2(dx, dy).length()
+			var inside := half - maxf(absf(dx), absf(dy)) if square \
+					else half - Vector2(dx, dy).length()
 			var alpha := clampf(inside, 0.0, 1.0)
+			if steps < CLOCK_STEPS:
+				# Screen y points down, so this is clockwise from twelve.
+				var angle := fposmod(atan2(dx, -dy), TAU)
+				var radius := Vector2(dx, dy).length()
+				# Pixels either side of the two straight edges, for a soft cut.
+				alpha *= clampf((angle - cut) * radius + 0.5, 0.0, 1.0)
+				alpha *= clampf((TAU - angle) * radius + 0.5, 0.0, 1.0)
 			var color := Color.WHITE if inside > float(_OUTLINE) else rim
 			color.a = alpha
 			image.set_pixel(x, y, color)
 	image.generate_mipmaps()
 	var texture := ImageTexture.create_from_image(image)
-	if square:
-		_square = texture
-	else:
-		_circle = texture
+	_textures[key] = texture
 	return texture

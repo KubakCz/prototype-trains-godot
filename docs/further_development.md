@@ -25,6 +25,17 @@ if a mode wants different ones (`TestCase.load_scene(path, prepare)` does exactl
 The spawner has no end. A timed or target mode needs a way to stop it spawning and to say
 "the round is over"; neither exists.
 
+**The score and the clock go under the debug column, not in it** (step 8): `DebugUi`'s children
+are the overlay, then flat gameplay UI such as `RouteList`, then `Panels`, in that order because
+child order is draw order and input order ([ui.md](ui.md)). A top-middle readout is one more
+flat node between the route list and the column. Gameplay UI must stay up while the debug column
+is hidden, which is the default.
+
+**The route display's switch is debug-only for now.** Which of the list and the icons show
+(`RouteIcons.mode`, both by default) and the list's names (`RouteListView.show_names`) are rows of the *Routes*
+debug panel, so with the column hidden a player cannot change them. A menu with settings
+should own both; they are statics, so it only has to write them.
+
 ## Step 10 — Block locking
 
 Mostly `TrackWalker.walk()` with the length turned up: walk ahead from a train and collect the

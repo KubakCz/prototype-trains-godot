@@ -194,7 +194,8 @@ lightened by 30% (the stripe stays as it is). A wreck is grey all through, strip
 
 ## Showing a route
 
-Two ways, switchable; `RouteIcons.mode` and the first row of the *Routes* panel pick one. Both
+Two ways, either or both; `RouteIcons.mode` (`ICONS`, `LIST` or `BOTH`, the default since step
+8) and the first row of the *Routes* panel pick. Both
 want a decision from a human eventually - see "Two presentation questions" in [ui.md](ui.md).
 
 - **Icons over the trains** (`RouteIcons`, an internal child of each train): a row of flat
@@ -203,12 +204,27 @@ want a decision from a human eventually - see "Two presentation questions" in [u
   `ICON_PIXELS` interface pixels times the UI scale (the sprite's `pixel_size` is worked out each
   frame from the camera's field of view and the window height), and lie in a row across the
   screen with **the next stop at the end the nose points to** and slightly bigger. Hidden for a
-  train with nothing left to do and for a wreck.
-- **A list** (`RouteListPanel`, `RouteListView`): a section of the debug column with a line per
-  train, **in the order the trains came on to the level** (`Train.arrival_index`, so a line
+  train with nothing left to do and for a wreck. **While a train stands at a station** that
+  station stays at the front of the row, though it already counts as reached, and goes **like a
+  clock**: swept away clockwise from twelve as the stop runs (`Train.dwell_progress()`) - its
+  right half gone halfway through, only the top left quarter left at three quarters - and gone
+  when the train leaves. The cut shapes are textures in `CLOCK_STEPS` (60) steps, each made once;
+  a shader would have to redo `Sprite3D`'s billboarding and fixed size. The row rebuilds when
+  `Train.dwelling_at` changes, since a stop ends without the route moving on.
+- **A list** (`RouteListHud`, `RouteListView`): a plate in the bottom left corner with a line
+  per train, **in the order the trains came on to the level** (`Train.arrival_index`, so a line
   never moves while it is read): the engine's colour with its stripe, the name, and the stops
-  still to come as coloured circles and squares, the next first. Its second row adds the stops'
-  names. The shapes are drawn with `_draw`, because the debug font has none.
+  still to come as coloured circles and squares, the next first. A station the train stands at
+  leads its line and wipes away like the icons' clock, but smoothly: the shape is clipped to the
+  unswept wedge each frame (`RouteListView.wiped_shape`) rather than cut into textures. It is the player's, not
+  debug: it stays up with the debug column hidden, whenever the routes are shown as a list, and
+  grows upwards from the corner as trains come on. **A click on a line selects that train**, a
+  double click also centres the camera on it ([trains.md](trains.md)); the list takes every
+  click on it, so one there never reaches the track behind. The *Routes* panel (`RouteListPanel`) keeps
+  only the switches - its second row adds the stops' names (`RouteListView.show_names`, static
+  like `RouteIcons.mode`). The shapes are drawn with `_draw`, because the debug font has none.
+  A level that wants the list authors a `RouteList` node (`RouteListHud`) under `DebugUi`,
+  after the overlay and before the debug column.
 
 The *Stations and connections* panel (`InterestDebugPanel`) lists every point and the spawner's
 counts, and has the row that switches the names.

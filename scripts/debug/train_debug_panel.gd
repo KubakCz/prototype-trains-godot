@@ -33,22 +33,10 @@ func _collect_trains() -> void:
 
 
 func _panel_key(keycode: Key) -> bool:
-	if keycode == KEY_BACKSPACE:
-		# Derailing is final, so a wreck would otherwise end the session.
-		# Deferred: reloading pulls this panel out of the tree at once, and the
-		# caller still needs its viewport to mark the key handled.
-		get_tree().reload_current_scene.call_deferred()
-		return true
 	var train := Train.selected_train()
 	if train == null or train.derailed:
 		return false
 	match keycode:
-		KEY_SPACE:
-			# The player's "let go" for a tripped train is the same key as go.
-			if train.tripped:
-				train.release()
-			else:
-				train.throttle = 0 if train.throttle != 0 else 1
 		KEY_R:
 			train.throttle = -1 if train.throttle == 0 else -train.throttle
 		KEY_F:
@@ -90,8 +78,8 @@ func _panel_lines() -> Array[String]:
 	var lines: Array[String] = [
 		"click a train to select it" if Train.selected_train() == null
 				else "selected: %s" % Train.selected_train().name,
-		"[ Space ] stop / go / let go   [ R ] reverse   [ F ] turn round (standing)",
-		"[ + ] [ - ] wagon   [ L ] load   [ E ] end behaviour   [ Backspace ] restart",
+		"[ R ] reverse   [ F ] turn round (standing)   [ E ] end behaviour",
+		"[ + ] [ - ] wagon   [ L ] load   (Space and Backspace are the player's)",
 		"",
 	]
 	for train in _trains:

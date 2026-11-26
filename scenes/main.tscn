@@ -8,6 +8,7 @@
 [ext_resource type="Script" path="res://scripts/rails/turnout.gd" id="6_turnout"]
 [ext_resource type="Script" path="res://scripts/debug/turnout_debug_panel.gd" id="7_tpanel"]
 [ext_resource type="Script" path="res://scripts/ui/marker_overlay.gd" id="8_overlay"]
+[ext_resource type="Script" path="res://scripts/debug/debug_column.gd" id="debug_column"]
 [ext_resource type="Script" path="res://scripts/rails/rail_signal.gd" id="9_signal"]
 [ext_resource type="Script" path="res://scripts/debug/signal_debug_panel.gd" id="10_spanel"]
 [ext_resource type="Script" path="res://scripts/rails/compound_turnout.gd" id="11_compound"]
@@ -832,11 +833,19 @@ far = 3000.0
 
 [node name="DebugUi" type="CanvasLayer" parent="."]
 
+[node name="MarkerOverlay" type="Control" parent="DebugUi" node_paths=PackedStringArray("camera")]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("8_overlay")
+camera = NodePath("../../CameraRig/Camera3D")
+
 [node name="Panels" type="VBoxContainer" parent="DebugUi"]
 offset_left = 12.0
 offset_top = 12.0
 mouse_filter = 2
 theme_override_constants/separation = 8
+script = ExtResource("debug_column")
 
 [node name="TrainDebugPanel" type="PanelContainer" parent="DebugUi/Panels"]
 layout_mode = 2
@@ -857,10 +866,3 @@ size_flags_horizontal = 0
 mouse_filter = 2
 script = ExtResource("10_spanel")
 overlay = NodePath("../../MarkerOverlay")
-
-[node name="MarkerOverlay" type="Control" parent="DebugUi" node_paths=PackedStringArray("camera")]
-anchor_right = 1.0
-anchor_bottom = 1.0
-mouse_filter = 2
-script = ExtResource("8_overlay")
-camera = NodePath("../../CameraRig/Camera3D")

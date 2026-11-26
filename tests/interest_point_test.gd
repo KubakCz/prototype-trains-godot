@@ -213,23 +213,23 @@ func test_a_badge_never_collapses() -> void:
 	# The demo's camera is ~400 m out: far past the distance at which signals collapse.
 	for rule: MarkerOverlay.Collapse in [MarkerOverlay.Collapse.WHEN_FAR,
 			MarkerOverlay.Collapse.WITH_DISTANCE, MarkerOverlay.Collapse.WHEN_CROWDED]:
-		_overlay.collapse_rule = rule
+		_overlay.signal_collapse = rule
 		_overlay.collapse_distance = 10.0
 		await frames(3)
 		var signals_collapsed := 0
 		for widget in _overlay.widgets():
 			if widget is SignalWidget and widget.collapsed:
 				signals_collapsed += 1
-		note("%s: %d signal widgets collapsed" % [_overlay.collapse_label(), signals_collapsed])
+		note("%s: %d signal widgets collapsed" % [_overlay.signal_collapse_label(), signals_collapsed])
 		for point in _points():
 			var badge := _badge(point)
 			if not assert_not_null(badge, "%s has a badge" % point.label()):
 				continue
 			assert_false(badge.collapsible(), "%s's badge is not collapsible" % point.label())
 			assert_false(badge.collapsed, "under %s, %s's badge %.0f m away is open" % [
-					_overlay.collapse_label(), point.label(), badge.camera_distance])
+					_overlay.signal_collapse_label(), point.label(), badge.camera_distance])
 			assert_eq(badge.scale, Vector2.ONE, "and full size")
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WHEN_FAR
+	_overlay.signal_collapse = MarkerOverlay.Collapse.WHEN_FAR
 	await frames(3)
 	var signal_widget := _overlay.widget_for(signal_named("CentralWestEntryNorth"))
 	if assert_not_null(signal_widget, "a signal has a widget"):

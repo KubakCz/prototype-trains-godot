@@ -1,6 +1,8 @@
 extends TrainDemoCase
-## Selecting a train, and the debug train panel's keys acting on whichever one is
-## selected. Selection by clicking is in train_click_test.gd, which needs a window.
+## Selecting a train, and the keys acting on whichever one is selected: Space, the
+## player's (on the camera rig, live with the debug column hidden as it is at load),
+## and the debug train panel's. Selection by clicking is in train_click_test.gd,
+## which needs a window.
 
 var _panel: DebugPanel
 
@@ -33,17 +35,20 @@ func test_the_selected_train_is_lighter_blue() -> void:
 
 
 func test_the_keys_do_nothing_with_nothing_selected() -> void:
-	assert_false(_panel._panel_key(KEY_SPACE), "Space is not taken")
+	await _press(KEY_SPACE)
+	assert_false(_panel._panel_key(KEY_R), "[R] is not taken")
 	assert_eq(express.throttle, 0, "and nothing started")
 
 
 func test_space_stops_and_starts_the_selected_train() -> void:
 	express.select()
-	assert_true(_panel._panel_key(KEY_SPACE), "Space is taken")
-	assert_eq(express.throttle, 1, "it opens the throttle of a stopped train")
+	assert_false(_panel.is_visible_in_tree(), "with the debug column hidden")
+	await _press(KEY_SPACE)
+	assert_eq(express.throttle, 1, "Space opens the throttle of a stopped train")
 	assert_eq(loaded_freight.throttle, 0, "of the selected train only")
-	_panel._panel_key(KEY_SPACE)
+	await _press(KEY_SPACE)
 	assert_eq(express.throttle, 0, "and closes it again")
+	assert_false(_panel._panel_key(KEY_SPACE), "the debug panel no longer owns it")
 
 
 ## The player's "let go" for an overrun is the same key as go.
@@ -55,7 +60,7 @@ func test_space_lets_a_tripped_train_go() -> void:
 	if not assert_true(express.tripped, "it overruns NorthOverrun"):
 		return
 	express.select()
-	_panel._panel_key(KEY_SPACE)
+	await _press(KEY_SPACE)
 	assert_false(express.tripped, "Space lets it go")
 	assert_eq(express.throttle, 1, "with its throttle still open")
 
@@ -90,7 +95,7 @@ func test_turning_round_waits_for_a_standstill() -> void:
 func test_a_wreck_takes_no_keys() -> void:
 	express.select()
 	express.derail("test")
-	assert_false(_panel._panel_key(KEY_SPACE), "Space does nothing to a derailed train")
+	await _press(KEY_SPACE)
 	assert_eq(express.throttle, 0, "its throttle stays as it was")
 
 
@@ -103,3 +108,13 @@ func test_the_readout_follows_the_selection() -> void:
 	await frames(2)
 	assert_true(_panel.readout_text().contains("selected: Express"), "then names the selection")
 	assert_true(_panel.readout_text().contains("> Express"), "and marks it in the list")
+
+
+func _press(keycode: Key) -> void:
+	for pressed: bool in [true, false]:
+		var event := InputEventKey.new()
+		event.physical_keycode = keycode
+		event.keycode = keycode
+		event.pressed = pressed
+		Input.parse_input_event(event)
+		await frames(1)

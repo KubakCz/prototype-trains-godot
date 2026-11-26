@@ -39,16 +39,23 @@ is not clickable (`MOUSE_FILTER_IGNORE`), sits centred on its anchor - the top o
 poles - instead of above a leader line, and says `collapsible() == false`, so the collapse rules
 leave it open and full size ([stations.md](stations.md)).
 
-All three collapse rules are implemented and the signal panel's **collapse row** cycles them
-(`MarkerOverlay.Collapse`):
+Signals and turnouts each have their own rule - `signal_collapse` and `turnout_collapse`, the
+turnout rule covering compound assemblies too - and each section's **collapse row** cycles its
+own through every value of `MarkerOverlay.Collapse`:
 
 | rule | behaviour |
 | --- | --- |
 | `WHEN_FAR` | full size inside `collapse_distance` metres, a point past it |
 | `WITH_DISTANCE` | scales down with camera distance, collapses below `min_scale` |
 | `WHEN_CROWDED` | distance is irrelevant; only what cannot be given a clear place collapses |
+| `ALWAYS` | always a point, **even under the pointer** - the signals' default |
+| `UNTIL_HOVER` | a point until the pointer is on it - the turnouts' default |
 
-Hovering always opens a collapsed widget, whichever rule is in force.
+Hovering opens a collapsed widget under every rule but `ALWAYS`. Under `ALWAYS` a hover only
+brightens the point's rim (white and thicker), so it is clear which signal a click will change.
+Every collapsed point is **rimmed**, dark at rest - a signal's arrowhead too - so two points
+lying over each other read as two rather than one blob. The turnout miniature's caption
+defaults to `NO_TEXT`. Those three defaults are step 8's; the other rules stay as switches.
 
 Overlapping widgets are **stacked upwards**, lowest anchor first, so the nearest marker keeps
 the place it asked for and the ones behind it climb above it; the leader lines are what stop
@@ -72,10 +79,30 @@ Which makes **draw order** the other half of that promise, and it is the overlay
   `leader_start()` / `leader_end()` / `leader_color()`, in the overlay's coordinates.
 
 
+## What is drawn over what
+
+Everything flat is drawn over the markers floating on the track: in every scene `DebugUi`'s
+children are `MarkerOverlay` first, then the route list (`RouteListHud`, bottom left, in the
+levels with stations), then the debug column. Child order is input order as well, the last child
+first, so a panel row or a route list lying over a marker takes the pointer - the route list and
+the panels let it through everywhere but their buttons (`MOUSE_FILTER_IGNORE`), so in practice
+that is the debug rows and headers. The route icons over the trains are 3D sprites and are under
+all of it anyway.
+
 ## The debug HUD
 
-All three debug panels are sections of one top-left column (`DebugUi/Panels`, a `VBoxContainer`)
-and all three **start folded**: a scene opens showing the track, and you open the section you
+**The whole column is hidden at load.** `DebugUi/Panels` is a `DebugColumn`, and the key left of
+`[1]` - `` ` `` / `~` on an English keyboard, read by physical position (`KEY_QUOTELEFT`) like
+every debug key - shows and hides it. While it is hidden **its panels' keys do nothing**: a
+hidden HUD that still turned the selected train round would be debug the player trips over. The
+player's keys are not the HUD's and always work: the camera's (WASD or the arrows to pan,
+**Shift** held to pan three times as fast), `[Space]` for the selected train's stop / go / let go
+and `[Backspace]` to restart the level, because a wreck is permanent. All of those live on
+`CameraRig`.
+A scene can start with it open (`DebugColumn.shown`); none does.
+
+The debug panels are sections of one top-left column (`DebugUi/Panels`, a `DebugColumn`)
+and all of them **start folded**: a scene opens showing the track, and you open the section you
 are working on. Three expanded readouts covered a good part of the screen, which is what folding
 exists to fix.
 
@@ -101,12 +128,11 @@ interface, so the keyboard path was a second way in that had to keep working and
 used. What is left in those two sections is a readout and its cycle rows.
 
 **The train section's keys act on the selected train** — the one last clicked, lighter blue on
-the track ([trains.md](trains.md)); clicking replaced `[Tab]` in step 5. `[Space]` stops it,
-starts it, or lets a tripped one go; `[R]` reverses, `[F]` turns it round (standing only),
-`[E]` cycles the dead-end behaviour, `[+]`/`[-]` couple and uncouple a wagon, `[L]` loads or
-unloads it, and `[Backspace]` restarts the scene, because a wreck is permanent. With nothing
-selected only `[Backspace]` does anything. Driving a train by hand stays debug: in the game the
-player only ever drives trains through signals and points. Its two rows toggle the selected
+the track ([trains.md](trains.md)); clicking replaced `[Tab]` in step 5. `[R]` reverses,
+`[F]` turns it round (standing only), `[E]` cycles the dead-end behaviour, `[+]`/`[-]` couple
+and uncouple a wagon, `[L]` loads or unloads it. `[Space]` and `[Backspace]` used to be here and
+are the player's now (above). Driving a train by hand stays debug: in the game the player only
+ever drives trains through signals and points. Its two rows toggle the selected
 train's stopping strip and every car's collision box.
 
 **No readout prints the mouse or the camera controls.** Left click, right-drag to orbit,
@@ -141,7 +167,7 @@ assembly re-walked its routes and rebuilt its mesh each frame, which more than d
 Two things the base has to get right, both of them bitten-once:
 
 - **The header `Button` is `FOCUS_NONE`.** Otherwise it joins the GUI focus chain: `Tab` moves
-  focus between headers, and `Space` — the train panel's stop key — presses whichever header has
+  focus between headers, and `Space` — the player's stop key — presses whichever header has
   it.
 - **The panel stays `mouse_filter = IGNORE`; only its buttons stop clicks.** That keeps the
   "a `Control` eats clicks on the 3D world behind it" gotcha (in [ui-and-input.md](../.claude/rules/ui-and-input.md))
@@ -156,7 +182,8 @@ header, the cycle rows and the hover marker.
 
 They are deliberately unsettled, and switchable rather than decided: which of the three turnout
 modes and what the turnout schematic is captioned with, which of the three signal widget styles,
-which of the three collapse rules, and - step 7 - whether a train's route is shown as shapes
+which collapse rule for signals and which for turnouts (five rules each, step 8's
+defaults `ALWAYS` and `UNTIL_HOVER`), and - step 7 - whether a train's route is shown as shapes
 floating over it or as a list, and whether the list names its stops (`RouteListPanel`'s two rows,
 [stations.md](stations.md)). All of them are cycle rows in the debug panels. Whoever settles them should **delete the losers** rather
 than leave the switches in — they exist to be tried against a real camera and a real human, not

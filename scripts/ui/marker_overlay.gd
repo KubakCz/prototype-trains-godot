@@ -17,10 +17,11 @@ extends Control
 ##
 ## - [member mode] - the candidate ways of presenting a turnout, inherited from
 ##   step 2, and [member turnout_caption] - what its miniature is labelled with.
-## - [member signal_style] and [member collapse_rule] - how a signal's widget is
-##   drawn, and what makes a widget collapse to a point. All three collapse rules
-##   are implemented; which one a dispatcher actually wants is a question for a
-##   camera and a human.
+## - [member signal_style] - how a signal's widget is drawn - and
+##   [member signal_collapse] / [member turnout_collapse] - what makes a signal's or a
+##   turnout's widget collapse to a point. Every rule is implemented for both; the
+##   defaults are step 8's, which one a dispatcher actually wants is a question for
+##   a camera and a human.
 
 ## The candidate ways of presenting a turnout. Step 2's, less the name/position
 ## badge, which never worked.
@@ -33,8 +34,8 @@ enum Mode {
 	SCHEMATIC_ONLY,
 }
 
-## What makes a widget collapse to a point. Hovering a collapsed widget always
-## opens it again, whichever rule is in force.
+## What makes a widget collapse to a point. Hovering a collapsed widget opens it
+## again under every rule but [constant ALWAYS].
 enum Collapse {
 	## Full size up to [member collapse_distance] metres, a dot past it.
 	WHEN_FAR,
@@ -44,6 +45,13 @@ enum Collapse {
 	## Everything stays expanded whatever the distance; only widgets that cannot
 	## be given a clear place on screen collapse.
 	WHEN_CROWDED,
+	## Always a point, even under the pointer: hovering only brightens its outline,
+	## so it is clear which one a click will change. The signals' default - an
+	## arrowhead already says everything the player clicks a signal for.
+	ALWAYS,
+	## A point until the pointer is on it, then the whole widget. The turnouts'
+	## default.
+	UNTIL_HOVER,
 }
 
 ## How many times a widget may be pushed clear of its neighbours before the
@@ -68,11 +76,15 @@ const _MAX_COLLAPSE_ROUNDS := 6
 @export var mode := Mode.LEGS_AND_SCHEMATIC: set = _set_mode
 ## The text under a turnout's or an assembly's miniature, in every mode that
 ## shows one.
-@export var turnout_caption := SchematicMarkerWidget.Caption.ALL
+@export var turnout_caption := SchematicMarkerWidget.Caption.NO_TEXT
 @export var signal_style := SignalWidget.Style.ARROW: set = _set_signal_style
 
 @export_group("Collapsing")
-@export var collapse_rule := Collapse.WHEN_FAR
+## The rule for signals' widgets.
+@export var signal_collapse := Collapse.ALWAYS
+## The rule for turnouts' and compound assemblies' widgets. Stations' and
+## connections' badges never collapse.
+@export var turnout_collapse := Collapse.UNTIL_HOVER
 ## Metres past which [constant Collapse.WHEN_FAR] collapses a widget.
 @export var collapse_distance := 120.0
 ## The camera distance at which [constant Collapse.WITH_DISTANCE] draws a widget
@@ -120,8 +132,12 @@ func cycle_signal_style() -> void:
 	signal_style = ((signal_style + 1) % SignalWidget.Style.size()) as SignalWidget.Style
 
 
-func cycle_collapse_rule() -> void:
-	collapse_rule = ((collapse_rule + 1) % Collapse.size()) as Collapse
+func cycle_signal_collapse() -> void:
+	signal_collapse = ((signal_collapse + 1) % Collapse.size()) as Collapse
+
+
+func cycle_turnout_collapse() -> void:
+	turnout_collapse = ((turnout_collapse + 1) % Collapse.size()) as Collapse
 
 
 func mode_label() -> String:
@@ -136,14 +152,27 @@ func signal_style_label() -> String:
 	return SignalWidget.Style.keys()[signal_style]
 
 
-func collapse_label() -> String:
-	match collapse_rule:
+func signal_collapse_label() -> String:
+	return _collapse_label(signal_collapse)
+
+
+func turnout_collapse_label() -> String:
+	return _collapse_label(turnout_collapse)
+
+
+func _collapse_label(rule: Collapse) -> String:
+	match rule:
 		Collapse.WHEN_FAR:
 			return "WHEN_FAR (past %.0f m)" % collapse_distance
 		Collapse.WITH_DISTANCE:
 			return "WITH_DISTANCE (full size at %.0f m)" % reference_distance
 		_:
-			return "WHEN_CROWDED"
+			return Collapse.keys()[rule]
+
+
+## The rule [param widget] collapses by: the signals' or the turnouts'.
+func collapse_rule_for(widget: TrackMarkerWidget) -> Collapse:
+	return signal_collapse if widget is SignalWidget else turnout_collapse
 #endregion
 
 
@@ -262,18 +291,18 @@ func _layout() -> void:
 func _arrange(shown: Array[TrackMarkerWidget], viewport: Vector2) -> void:
 	for _round in _MAX_COLLAPSE_ROUNDS:
 		var stuck := _separate(shown, viewport)
-		if stuck.is_empty() or collapse_rule != Collapse.WHEN_CROWDED:
-			return
 		# The rule's whole definition: expand everything that fits, and collapse
 		# what could not be given a clear place even after being shifted. One
 		# round is not enough - collapsing frees room, and how much it frees
 		# decides how many of the rest can stay open.
 		var collapsing := false
 		for widget in stuck:
-			if not widget.is_pointer_over() and widget.collapsible():
+			if (collapse_rule_for(widget) == Collapse.WHEN_CROWDED
+					and not widget.is_pointer_over() and widget.collapsible()):
 				widget.collapsed = true
 				collapsing = true
-		# Only badges that never collapse are left without room: nothing more to free.
+		# Only badges this rule may not collapse are left without room: nothing more
+		# to free.
 		if not collapsing:
 			return
 
@@ -307,13 +336,16 @@ func _stack_tier(widget: TrackMarkerWidget) -> int:
 	return 0 if widget.collapsed else 1
 
 
-## The distance rules. [constant Collapse.WHEN_CROWDED] collapses in [method _arrange].
+## Every rule but [constant Collapse.WHEN_CROWDED], which collapses in [method _arrange].
 func _apply_collapse(widget: TrackMarkerWidget) -> void:
 	var widget_scale := 1.0
 	var collapse := false
-	# Whatever the rule says, what the mouse is on is readable.
-	if widget.collapsible() and not widget.is_pointer_over():
-		match collapse_rule:
+	var rule := collapse_rule_for(widget)
+	# What the mouse is on is readable - except under the one rule that says a
+	# widget is never more than its point.
+	var hover_opens := rule != Collapse.ALWAYS
+	if widget.collapsible() and not (hover_opens and widget.is_pointer_over()):
+		match rule:
 			Collapse.WHEN_FAR:
 				collapse = widget.camera_distance > collapse_distance
 			Collapse.WITH_DISTANCE:
@@ -321,6 +353,8 @@ func _apply_collapse(widget: TrackMarkerWidget) -> void:
 						0.0, 1.0)
 				widget_scale = maxf(wanted, min_scale)
 				collapse = wanted < min_scale
+			Collapse.ALWAYS, Collapse.UNTIL_HOVER:
+				collapse = true
 	widget.set_widget_scale(widget_scale)
 	widget.collapsed = collapse
 
@@ -328,7 +362,7 @@ func _apply_collapse(widget: TrackMarkerWidget) -> void:
 ## Stacks overlapping widgets upwards, and reports the ones that ran out of
 ## screen doing it.
 ##
-## Lowest anchor first, because on a dispatcher's camera the lowest marker on
+## Lowest anchor first (after whatever the pointer is on), because on a dispatcher's camera the lowest marker on
 ## screen is usually the nearest one: it keeps the place it asked for and the
 ## ones behind it climb above it. The leader lines are what stop that reading as
 ## a scramble - a widget shifted 60 px up the screen still visibly belongs to its
@@ -341,7 +375,12 @@ func _apply_collapse(widget: TrackMarkerWidget) -> void:
 ## no two open badges cover each other.
 func _separate(widgets: Array[TrackMarkerWidget], viewport: Vector2) -> Array[TrackMarkerWidget]:
 	var order: Array[TrackMarkerWidget] = widgets.duplicate()
+	# The hovered widget first, so it keeps the place it asked for: pushed off the
+	# pointer, a widget that opened on hover would fold again under it and open again
+	# next frame - which a badge that never collapses, lower on screen, used to do.
 	order.sort_custom(func(a: TrackMarkerWidget, b: TrackMarkerWidget) -> bool:
+			if a.is_pointer_over() != b.is_pointer_over():
+				return a.is_pointer_over()
 			return a.anchor_screen.y > b.anchor_screen.y)
 	var placed: Array[Rect2] = []
 	var stuck: Array[TrackMarkerWidget] = []

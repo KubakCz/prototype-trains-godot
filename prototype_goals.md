@@ -109,14 +109,20 @@ Plan of prototype implementation.
   *   Colored icons above each train; the frontmost is the next one
   *   A list with trains and destinations - another panel like our debug menus, contains a list of trains in arrival order (one line = circle with corresponding train color + stripe, list of stations (option for only colored icons or colored icons with names for testing purposes))
 
-## 8. UI improvements
+## 8. UI improvements and quality of life *(done)*
 
 * Debug UI should be hidden by default. You can open it by pressing '~' key ('`' symbol on english keyboard, but the shortcut should be bound to key)
 * Routes UI should be split into two sections - debug part (settings and switches) and the actuall user information. The debug part stays as is and is hidden with the rest of the UI. The new list of routes should be present all the time in the left lower corner (if enabled by settings)
+* New mode for the list - show both the list and icons over the train (new default).
+* It should be possible to select a train from the route list by clicking at it. Double clicking a train either in the list or in world should move camera center to it (smooth, but quite fast).
 * All this 2D UI must be drawn over all the 3D UI elements
 * New collapse mode for signals UI (will be default) - always collapsed. The collapsed arrows should have slight outline so two overlapping arrows are distinguishable. And specific for the collapsed mode, the outline should change on hover so it's clear which signal is being controlled.
 * New mode and defaults for turnouts - uncolapse on hover (new default). The UI stays as the circle until hover over with a mouse. Also, set NO_TEXT as default option
-* 
+* Backspace and space are from now player controlls (same class as camera movement) and should be
+always available
+* You can hold shift to speed up movement (like a sprint in other games)
+* After a double click the camera keeps following the train - also after it stops and starts again - until the player moves the camera by hand (panning; rotating and zooming don't count)
+* While a train stands at a station, the station's icon over the train doesn't disappear instantly - it goes like a clock: full when the stop starts, then swept away clockwise from twelve (50% of the stop done - only the left half is left, 75% - only the last quarter...)
 
 ## 9. Menu and game modes
 

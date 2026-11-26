@@ -31,7 +31,7 @@ func before_each() -> void:
 	rig._apply()
 	# Section stands on its own out past the turnout, so nothing else can be
 	# under the cursor when its mast or its widget is clicked.
-	_overlay.collapse_rule = MarkerOverlay.Collapse.WHEN_CROWDED
+	_overlay.signal_collapse = MarkerOverlay.Collapse.WHEN_CROWDED
 
 
 func test_a_click_on_the_mast_changes_the_aspect() -> void:

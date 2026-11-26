@@ -179,7 +179,8 @@ func _draw_schematic_contents(accent: Color) -> void:
 
 
 ## An arrowhead rather than a dot, so a collapsed arrow-style widget still says
-## which way it faces.
+## which way it faces. Rimmed like the dot, so two arrowheads lying over each other
+## read as two.
 func _draw_collapsed(accent: Color) -> void:
 	if style != Style.ARROW:
 		super._draw_collapsed(accent)
@@ -188,11 +189,14 @@ func _draw_collapsed(accent: Color) -> void:
 	var heading := _screen_heading()
 	var back := -heading * COLLAPSED_DIAMETER
 	var side := Vector2(-heading.y, heading.x) * COLLAPSED_DIAMETER * 0.55
-	draw_colored_polygon(PackedVector2Array([
+	var head := PackedVector2Array([
 		centre + heading * COLLAPSED_DIAMETER * 0.6,
 		centre + back + side,
 		centre + back - side,
-	]), accent)
+		centre + heading * COLLAPSED_DIAMETER * 0.6,
+	])
+	draw_colored_polygon(head.slice(0, 3), accent)
+	draw_polyline(head, _rim_color(), _rim_width(), true)
 
 
 ## The signal's name, centred on [param centre_x] and, by its height, on [param middle_y].

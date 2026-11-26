@@ -296,6 +296,9 @@ func _panel_index() -> int:
 func _input(event: InputEvent) -> void:
 	if not (event is InputEventKey) or not event.is_pressed() or event.is_echo():
 		return
+	# A panel in a hidden column owns no keys: see DebugColumn.
+	if not is_visible_in_tree():
+		return
 	var keycode := (event as InputEventKey).physical_keycode as Key
 	if keycode == fold_key():
 		expanded = not expanded
