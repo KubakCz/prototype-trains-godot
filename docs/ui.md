@@ -89,6 +89,11 @@ the panels let it through everywhere but their buttons (`MOUSE_FILTER_IGNORE`), 
 that is the debug rows and headers. The route icons over the trains are 3D sprites and are under
 all of it anyway.
 
+Over all of `DebugUi` is `RoundUi`, a `CanvasLayer` on layer 2 that `GameSession` adds to the
+current level at run time - the clock and points at the top middle, and the pause and result
+panel that has to cover the debug column too ([game_modes.md](game_modes.md)). Being a layer of
+its own, it is not in any `.tscn` and needs no place in `DebugUi`'s child order.
+
 ## The debug HUD
 
 **The whole column is hidden at load.** `DebugUi/Panels` is a `DebugColumn`, and the key left of
@@ -97,8 +102,8 @@ every debug key - shows and hides it. While it is hidden **its panels' keys do n
 hidden HUD that still turned the selected train round would be debug the player trips over. The
 player's keys are not the HUD's and always work: the camera's (WASD or the arrows to pan,
 **Shift** held to pan three times as fast), `[Space]` for the selected train's stop / go / let go
-and `[Backspace]` to restart the level, because a wreck is permanent. All of those live on
-`CameraRig`.
+and `[Backspace]` to restart the level (in the same mode), because a wreck is permanent. All of those live on
+`CameraRig`. `[Esc]` pauses, and lives on `RoundUi` ([game_modes.md](game_modes.md)).
 A scene can start with it open (`DebugColumn.shown`); none does.
 
 The debug panels are sections of one top-left column (`DebugUi/Panels`, a `DebugColumn`)

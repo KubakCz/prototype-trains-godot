@@ -50,6 +50,10 @@ scripts/ui/compound_turnout_widget.gd CompoundTurnoutWidget : SchematicMarkerWid
 scripts/ui/interest_point_widget.gd InterestPointWidget : TrackMarkerWidget — a station's or connection's badge, name inside
 scripts/ui/route_list_view.gd     RouteListView : Control — the route list's drawn body
 scripts/ui/route_list_hud.gd      RouteListHud : PanelContainer — the player's route list, bottom left
+scripts/ui/round_ui.gd            RoundUi     : CanvasLayer — clock and points top middle; the pause and result panel
+scripts/ui/main_menu.gd           MainMenu    : Control  — the main scene: pick a map, then a mode
+scripts/game/game_round.gd        GameRound   : Node     — one play of a level: points, clock, the mode's end
+scripts/game/game_session.gd      GameSession : Node (autoload Session) — the mode; menu <-> level; each level's round
 scripts/debug/camera_rig.gd       CameraRig   : Node3D   — orbit camera, centring on a train, Space / Backspace
 scripts/debug/debug_column.gd     DebugColumn : VBoxContainer — the debug panels' column, hidden until [`]
 scripts/debug/debug_panel.gd      DebugPanel  : PanelContainer — a collapsible HUD section
@@ -68,25 +72,27 @@ tests/support/train_demo_case.gd  TrainDemoCase   — fixture for the trains dem
 tests/support/stations_demo_case.gd StationsDemoCase — fixture for the stations demo
 tests/*_test.gd                                  — the suites themselves
 
-tools/build_playground.gd                        : SceneTree — writes scenes/main.tscn + its heightmap
-tools/build_structures_demo.gd                   : SceneTree — writes scenes/demos/structures.tscn + its heightmap
+tools/build_playground.gd                        : SceneTree — writes scenes/testing/playground.tscn + its heightmap
+tools/build_structures_demo.gd                   : SceneTree — writes scenes/testing/structures.tscn + its heightmap
 ```
 
-Scenes: `scenes/main.tscn` (the playground: one of every junction kind on a compact double-track
+Scenes: `scenes/main_menu.tscn` is the project's main scene, the menu ([game_modes.md](game_modes.md)).
+Every other scene is a map - the real levels under `scenes/levels/`, the playground and the demos
+under `scenes/testing/` - and the menu lists both folders. `scenes/testing/playground.tscn` (the playground: one of every junction kind on a compact double-track
 oval with a balloon loop, a wye, a yard and a freight line crossing it on the level, 46 signals
 covering every way into every junction, four trains waiting at red, and one carved corner with a
 bridge and a tunnel - **generated**: edit `tools/build_playground.gd` and re-run it, never the
-`.tscn`), `scenes/demos/turnouts.tscn` (flat ground, a passing loop and a dead-end
-stub — every turnout case in one place), `scenes/demos/signals.tscn` (a straight 280 m main line
+`.tscn`), `scenes/testing/turnouts.tscn` (flat ground, a passing loop and a dead-end
+stub — every turnout case in one place), `scenes/testing/signals.tscn` (a straight 280 m main line
 with a siding: a back-to-back signal pair, a cluster of three that forces the widgets apart, a
-signal past the points, and one on the branch) and `scenes/demos/compound_turnouts.tscn` (flat
+signal past the points, and one on the branch) and `scenes/testing/compound_turnouts.tscn` (flat
 ground, one of each: a three-way, a crossover, a double crossover with its middle crossing, a
-plain diamond crossing and a double slip, each with trains), `scenes/demos/trains.tscn` (three
+plain diamond crossing and a double slip, each with trains), `scenes/testing/trains.tscn` (three
 straight lines abreast: an express, a loaded and an empty freight to compare, a signal to put back
 in front of a train, a crossover to throw under one and a stalled train to run into),
-`scenes/demos/structures.tscn` (**generated** by `tools/build_structures_demo.gd`: three lines, one
+`scenes/testing/structures.tscn` (**generated** by `tools/build_structures_demo.gd`: three lines, one
 per bridge style, each over a short, a middling and a long gully and through a ridge, a train
-shuttling on each), `scenes/demos/stations.tscn` (**generated** by `tools/build_stations_demo.gd`: a two-way double
+shuttling on each), `scenes/testing/stations.tscn` (**generated** by `tools/build_stations_demo.gd`: a two-way double
 main line between two gates, a three-track station with crossovers, a halt, a mine branch, a
 factory siding, every signal red, and a spawner - see [docs/level_authoring.md](level_authoring.md)) and
 `scenes/levels/desert.tscn` (a whole

@@ -10,9 +10,9 @@ extends TestCase
 ## junction in every level - which is the plan's "correct gaps".
 
 const SCENES := [
-	"res://scenes/demos/turnouts.tscn",
-	"res://scenes/demos/compound_turnouts.tscn",
-	"res://scenes/main.tscn",
+	"res://scenes/testing/turnouts.tscn",
+	"res://scenes/testing/compound_turnouts.tscn",
+	"res://scenes/testing/playground.tscn",
 	"res://scenes/levels/desert.tscn",
 ]
 
@@ -201,7 +201,7 @@ func test_every_turnout_has_two_blades_and_a_frog() -> void:
 ## A plain diamond: two lines each crossed by two, so eight cuts, all at the
 ## crossing's own angle.
 func test_a_diamond_is_cut_at_all_four_corners() -> void:
-	var path := "res://scenes/demos/compound_turnouts.tscn"
+	var path := "res://scenes/testing/compound_turnouts.tscn"
 	var layout := _mesher(path).layout
 	var diamond := _scenes[path].get_node("Crossings/Diamond") as Crossing
 	var cuts := 0
@@ -219,7 +219,7 @@ func test_a_diamond_is_cut_at_all_four_corners() -> void:
 ## [member TrackMesher.blade_throw_time] says, not at once - and, lying closed,
 ## sit a railhead's width inside their stock rail.
 func test_the_blades_follow_the_points() -> void:
-	var scene := _scenes["res://scenes/demos/turnouts.tscn"]
+	var scene := _scenes["res://scenes/testing/turnouts.tscn"]
 	var mesher: TrackMesher = scene.get_node("Track")
 	var turnout: Turnout = scene.get_node("Turnouts/LoopWest")
 	assert_not_null(mesher.blade_instance(turnout), "the turnout has a blade mesh")
@@ -295,7 +295,7 @@ static func _sleepers_cross(a: TrackLayout.Sleeper, b: TrackLayout.Sleeper) -> b
 ## A rail end with nothing welded to it is a dead end, and gets a buffer stop;
 ## one inside a tunnel is a way off the level, and does not.
 func test_dead_ends_get_buffer_stops_unless_a_tunnel_swallows_them() -> void:
-	var turnouts := _mesher("res://scenes/demos/turnouts.tscn").layout
+	var turnouts := _mesher("res://scenes/testing/turnouts.tscn").layout
 	var ends := 0
 	for rail in turnouts.rails:
 		for end: float in [0.0, rail.rail_length()]:
@@ -321,7 +321,7 @@ func test_dead_ends_get_buffer_stops_unless_a_tunnel_swallows_them() -> void:
 ## The bed meets the ground: its toes lie on the terrain either side wherever the
 ## track is on ordinary ground, so no sleeper end hangs over a dip.
 func test_the_ballast_runs_down_to_the_ground() -> void:
-	var path := "res://scenes/main.tscn"
+	var path := "res://scenes/testing/playground.tscn"
 	var mesher := _mesher(path)
 	var surfaces := mesher.layout.rails[0].ground_surfaces()
 	var builder := TrackMeshBuilder.new()
@@ -400,7 +400,7 @@ func test_the_ground_never_rises_into_the_track() -> void:
 ## the rails, between the sleepers, there is a plate or planking right under the
 ## sleepers - never a drop to the gully.
 func test_an_open_bridge_has_a_deck_under_its_rails() -> void:
-	var demo: Node = await load_scene("res://scenes/demos/structures.tscn")
+	var demo: Node = await load_scene("res://scenes/testing/structures.tscn")
 	var sleeper_bottom := TrackLayout.RAIL_HEIGHT + TrackLayout.SLEEPER_HEIGHT
 	for node in demo.get_node("Structures").get_children():
 		var bridge := node as Bridge
@@ -451,7 +451,7 @@ func test_bridges_say_how_the_ballast_crosses_them() -> void:
 ## - the blades swing for that - and so does moving a structure.
 func test_the_signature_follows_the_rails_and_not_the_points() -> void:
 	# The suite's own copy, and the last test to use it: this one bends a rail.
-	var scene := _scenes["res://scenes/demos/turnouts.tscn"]
+	var scene := _scenes["res://scenes/testing/turnouts.tscn"]
 	var mesher: TrackMesher = scene.get_node("Track")
 	var rail: Rail = scene.get_node("Rails/StubLine")
 	var turnout: Turnout = scene.get_node("Turnouts/StubPoints")

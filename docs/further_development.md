@@ -9,33 +9,6 @@ This is the implementers' side of the plan. **The plan itself is
 edit it.** When a step is finished, its notes for the future go here instead, under the heading
 of the step they are aimed at.
 
-## Step 9 — Menu and game modes
-
-**The points are already half there.** `Train.reached(point)` fires each time a train stands at a
-station of its route and `Train.route_finished(completed)` when it leaves by its destination;
-`TrainSpawner` counts `spawned_count`, `left_count` and `completed_count` and emits
-`train_spawned` and `train_left(train, completed)`. A mode that scores one point per interest
-point reached listens to those - there is nothing to add to the trains. Missing a station is not
-an error: the stop is simply not made and `completed` ends false.
-
-**A map's settings are on the spawner**: `max_trains`, `min_spawn_interval`, `initial_trains` and
-`random_seed`. A menu that picks a map and a mode loads the scene and sets them before `_ready`
-if a mode wants different ones (`TestCase.load_scene(path, prepare)` does exactly that).
-
-The spawner has no end. A timed or target mode needs a way to stop it spawning and to say
-"the round is over"; neither exists.
-
-**The score and the clock go under the debug column, not in it** (step 8): `DebugUi`'s children
-are the overlay, then flat gameplay UI such as `RouteList`, then `Panels`, in that order because
-child order is draw order and input order ([ui.md](ui.md)). A top-middle readout is one more
-flat node between the route list and the column. Gameplay UI must stay up while the debug column
-is hidden, which is the default.
-
-**The route display's switch is debug-only for now.** Which of the list and the icons show
-(`RouteIcons.mode`, both by default) and the list's names (`RouteListView.show_names`) are rows of the *Routes*
-debug panel, so with the column hidden a player cannot change them. A menu with settings
-should own both; they are statics, so it only has to write them.
-
 ## Step 10 — Block locking
 
 Mostly `TrackWalker.walk()` with the length turned up: walk ahead from a train and collect the
@@ -45,7 +18,7 @@ track a train's body stands on — which is block occupancy's input. `Turnout` a
 refusal, which is the "train cannot be let into a block if it will reach an unconnected turnout"
 rule.
 
-**The playground is signalled for it.** Every way into every junction on `scenes/main.tscn` has a
+**The playground is signalled for it.** Every way into every junction on `scenes/testing/playground.tscn` has a
 signal, both directions on every track, and `main_scene_test.gd` checks that walking out from any
 junction along any leg meets that signal before anything else. So the signals already bound the
 blocks, and the junctions between them are what the blocks have to lock. The two diamonds on the
@@ -111,6 +84,18 @@ block". `Train.derailment(reason)` fires for every derailment, which is the hook
   `platform_length` against the trains a route sends.
 - **The route display is undecided**, like the turnout and signal ones: icons floating over each
   locomotive or a list ([ui.md](ui.md)). Whoever settles it deletes the loser.
+- **The player's keys are physical keycodes, not `InputMap` actions**: Space and Backspace
+  (`CameraRig`) and Esc (`RoundUi`), against the rule that gameplay input goes through the
+  `InputMap`. Rebindable keys want `stop_go`, `restart` and `pause` actions, all three at once.
+- **The route display's switch is debug-only.** Which of the list and the icons show
+  (`RouteIcons.mode`) and the list's names (`RouteListView.show_names`) are rows of the *Routes*
+  debug panel, so with the column hidden a player cannot change them. Step 9's menu has no
+  settings page; one that does should own both - they are statics, so it only has to write them.
+- **Points and the round are in place for the level goals** the README leaves open
+  ([game_modes.md](game_modes.md)): a new mode is a `GameRound.Mode`, a row in the readout and a
+  line in `MainMenu.MODE_NAMES`; a goal or fail condition that ends a round calls the same end
+  (`over`, `ended`), and `RoundUi` shows it. A collision fail condition would listen to
+  `Train.derailment`. Delays are not counted anywhere yet.
 
 - **Train models are still boxes**, now on bogies at standard gauge ([trains.md](trains.md)).
   Real models replace the body; they should keep the click collider and the collision box

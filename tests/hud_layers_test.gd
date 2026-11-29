@@ -7,13 +7,13 @@ extends TestCase
 ## click centring the camera on it, and the camera panning faster with Shift.
 
 const _SCENES: Array[String] = [
-	"res://scenes/main.tscn",
-	"res://scenes/demos/turnouts.tscn",
-	"res://scenes/demos/compound_turnouts.tscn",
-	"res://scenes/demos/signals.tscn",
-	"res://scenes/demos/trains.tscn",
-	"res://scenes/demos/structures.tscn",
-	"res://scenes/demos/stations.tscn",
+	"res://scenes/testing/playground.tscn",
+	"res://scenes/testing/turnouts.tscn",
+	"res://scenes/testing/compound_turnouts.tscn",
+	"res://scenes/testing/signals.tscn",
+	"res://scenes/testing/trains.tscn",
+	"res://scenes/testing/structures.tscn",
+	"res://scenes/testing/stations.tscn",
 	"res://scenes/levels/desert.tscn",
 ]
 
@@ -23,7 +23,7 @@ var _column: DebugColumn
 
 
 func before_each() -> void:
-	_scene = await load_scene("res://scenes/main.tscn")
+	_scene = await load_scene("res://scenes/testing/playground.tscn")
 	_overlay = _scene.get_node("DebugUi/MarkerOverlay")
 	_column = _scene.get_node("DebugUi/Panels")
 
@@ -123,7 +123,7 @@ func test_hover_opens_a_turnout_but_not_a_signal() -> void:
 ## The list is the player's: it stays up with the debug column hidden, in the
 ## bottom left corner, whenever the routes are shown as a list.
 func test_the_route_list_lives_in_the_bottom_left_corner() -> void:
-	var scene := await load_scene("res://scenes/demos/stations.tscn")
+	var scene := await load_scene("res://scenes/testing/stations.tscn")
 	var hud := scene.get_node("DebugUi/RouteList") as RouteListHud
 	var column := scene.get_node("DebugUi/Panels") as DebugColumn
 	await frames(3)
@@ -145,7 +145,7 @@ func test_the_route_list_lives_in_the_bottom_left_corner() -> void:
 ## A click on a line selects that train; a double click on it, or on the train itself,
 ## also centres the camera on it.
 func test_a_train_is_selected_and_centred_from_the_list() -> void:
-	var scene := await load_scene("res://scenes/demos/stations.tscn")
+	var scene := await load_scene("res://scenes/testing/stations.tscn")
 	var hud := scene.get_node("DebugUi/RouteList") as RouteListHud
 	var rig := scene.get_node("CameraRig") as CameraRig
 	await frames(3)

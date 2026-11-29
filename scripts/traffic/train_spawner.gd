@@ -58,6 +58,12 @@ const RETRY_INTERVAL := 1.0
 ## Where new trains are added. Unset, a sibling called Trains, else this node's parent.
 @export var trains_parent: Node
 
+@export_group("Game modes")
+## How long a Timed round on this level lasts ([GameRound]).
+@export_range(10.0, 3600.0, 10.0, "suffix:s") var time_limit := 300.0
+## The points a Target Score round on this level plays for ([GameRound]).
+@export_range(1, 500) var target_score := 20
+
 ## Spawned, and how those ended, since the level loaded.
 var spawned_count := 0
 var left_count := 0

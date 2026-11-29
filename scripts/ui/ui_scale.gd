@@ -9,7 +9,7 @@ extends Node
 ## view changes - it always renders at the window's native resolution. See the
 ## coordinate-space note in .claude/rules/ui-and-input.md.
 ##
-## Registered as an autoload, so main.tscn and both demo scenes get it alike.
+## Registered as an autoload, so every map and the menu get it alike.
 
 ## The height the interface is authored for. A window this tall draws it 1:1.
 const REFERENCE_HEIGHT := 1080.0

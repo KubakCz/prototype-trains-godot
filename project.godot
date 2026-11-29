@@ -11,13 +11,14 @@ config_version=5
 [application]
 
 config/name="Train game prototype"
-run/main_scene="res://scenes/main.tscn"
+run/main_scene="res://scenes/main_menu.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
 [autoload]
 
 UiScale="*res://scripts/ui/ui_scale.gd"
+Session="*res://scripts/game/game_session.gd"
 
 [input]
 

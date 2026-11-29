@@ -1,5 +1,5 @@
 extends SceneTree
-## Builds the structures demo, [code]scenes/demos/structures.tscn[/code], and bakes its
+## Builds the structures demo, [code]scenes/testing/structures.tscn[/code], and bakes its
 ## terrain.
 ##
 ## [codeblock]
@@ -11,12 +11,12 @@ extends SceneTree
 ## each style shows how it copes with a short, a middling and a long span; then a
 ## ridge they all tunnel through, and a buffer stop at each end. A train shuttles
 ## up and down each line. Like the playground, the script is the source: a re-run
-## overwrites both the scene and [code]scenes/demos/structures_heights.res[/code].
+## overwrites both the scene and [code]scenes/testing/structures_heights.res[/code].
 
 const Kit := preload("res://tools/scene_kit.gd")
 
-const SCENE_PATH := "res://scenes/demos/structures.tscn"
-const HEIGHTS_PATH := "res://scenes/demos/structures_heights.res"
+const SCENE_PATH := "res://scenes/testing/structures.tscn"
+const HEIGHTS_PATH := "res://scenes/testing/structures_heights.res"
 
 const RAILHEAD := 0.25
 const BED_DEPTH := 0.25

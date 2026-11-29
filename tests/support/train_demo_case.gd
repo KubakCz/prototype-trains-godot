@@ -1,6 +1,6 @@
 class_name TrainDemoCase
 extends TestCase
-## Shared fixture for the suites that drive [code]scenes/demos/trains.tscn[/code]:
+## Shared fixture for the suites that drive [code]scenes/testing/trains.tscn[/code]:
 ## three parallel lines 5 m apart, a crossover from the north line onto the middle
 ## one, a red signal at the far end of each line and a clear one part way along the
 ## north line to put back in front of a train.
@@ -8,7 +8,7 @@ extends TestCase
 ## Every test gets a fresh copy of the scene with every train stopped and parked
 ## where it starts, so a test sets up exactly the trains it is about.
 
-const DEMO_SCENE := "res://scenes/demos/trains.tscn"
+const DEMO_SCENE := "res://scenes/testing/trains.tscn"
 
 var demo: Node
 var north_line: Rail

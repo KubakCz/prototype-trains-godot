@@ -1,6 +1,6 @@
 class_name TurnoutDemoCase
 extends TestCase
-## Fixture for the [code]scenes/demos/turnouts.tscn[/code] layout: a main line
+## Fixture for the [code]scenes/testing/turnouts.tscn[/code] layout: a main line
 ## with a passing loop (LoopWest / LoopEast) and a dead-end stub (StubPoints), on
 ## flat ground, so every turnout case is reachable in one scene.
 ##
@@ -11,7 +11,7 @@ extends TestCase
 ## Lives under [code]tests/support[/code] rather than next to the suites because
 ## the runner only collects [code]*_test.gd[/code].
 
-const DEMO_SCENE := "res://scenes/demos/turnouts.tscn"
+const DEMO_SCENE := "res://scenes/testing/turnouts.tscn"
 
 var demo: Node
 var main_line: Rail

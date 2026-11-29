@@ -9,7 +9,7 @@ extends RefCounted
 ## var _demo: Node
 ##
 ## func before_each() -> void:
-##     _demo = await load_scene("res://scenes/demos/turnouts.tscn")
+##     _demo = await load_scene("res://scenes/testing/turnouts.tscn")
 ##
 ## func test_the_points_start_normal() -> void:
 ##     var west: Turnout = _demo.get_node("Turnouts/LoopWest")

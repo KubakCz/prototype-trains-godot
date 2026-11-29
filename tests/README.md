@@ -1,9 +1,9 @@
 # Tests
 
-The regression suite for the prototype. It drives the real scenes — `scenes/main.tscn`,
-`scenes/demos/turnouts.tscn`, `scenes/demos/signals.tscn`,
-`scenes/demos/compound_turnouts.tscn`, `scenes/demos/trains.tscn`, `scenes/demos/structures.tscn`,
-`scenes/demos/stations.tscn` and `scenes/levels/desert.tscn`
+The regression suite for the prototype. It drives the real scenes — `scenes/testing/playground.tscn`,
+`scenes/testing/turnouts.tscn`, `scenes/testing/signals.tscn`,
+`scenes/testing/compound_turnouts.tscn`, `scenes/testing/trains.tscn`, `scenes/testing/structures.tscn`,
+`scenes/testing/stations.tscn` and `scenes/levels/desert.tscn`
 — so these are integration tests
 more than unit tests: they instantiate a level, run the physics, and assert on what the trains,
 turnouts and signals did.
@@ -133,7 +133,7 @@ extends TestCase
 var _demo: Node
 
 func before_each() -> void:
-    _demo = await load_scene("res://scenes/demos/turnouts.tscn")
+    _demo = await load_scene("res://scenes/testing/turnouts.tscn")
 
 func test_the_points_start_normal() -> void:
     var west: Turnout = _demo.get_node("Turnouts/LoopWest")

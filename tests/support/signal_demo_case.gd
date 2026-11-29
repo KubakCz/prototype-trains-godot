@@ -1,6 +1,6 @@
 class_name SignalDemoCase
 extends TestCase
-## Fixture for the [code]scenes/demos/signals.tscn[/code] layout: a straight
+## Fixture for the [code]scenes/testing/signals.tscn[/code] layout: a straight
 ## 280 m main line with a dead-end siding off it, seven signals, and three
 ## trains, on flat ground.
 ##
@@ -21,7 +21,7 @@ extends TestCase
 ## Lives under [code]tests/support[/code] rather than next to the suites because
 ## the runner only collects [code]*_test.gd[/code].
 
-const DEMO_SCENE := "res://scenes/demos/signals.tscn"
+const DEMO_SCENE := "res://scenes/testing/signals.tscn"
 
 var demo: Node
 var main_line: Rail

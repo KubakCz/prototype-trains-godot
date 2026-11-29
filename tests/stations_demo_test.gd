@@ -1,5 +1,5 @@
 extends StationsDemoCase
-## scenes/demos/stations.tscn as a level, built by tools/build_stations_demo.gd: that it
+## scenes/testing/stations.tscn as a level, built by tools/build_stations_demo.gd: that it
 ## follows the rules the other levels are built to - every signal at danger when it
 ## opens, no configuration warnings - is signalled the way stations are, every way back
 ## from every junction meeting an entry or exit signal ([method

@@ -1,5 +1,5 @@
 extends SceneTree
-## Builds the playground, [code]scenes/main.tscn[/code], and bakes the terrain under it.
+## Builds the playground, [code]scenes/testing/playground.tscn[/code], and bakes the terrain under it.
 ##
 ## [codeblock]
 ## godot --headless --path . --script res://tools/build_playground.gd
@@ -7,9 +7,9 @@ extends SceneTree
 ##
 ## The level is drawn here as plain geometry - straights and circular arcs, each rail
 ## a turtle walk - and written out as a hand-readable [code].tscn[/code] like the demo
-## scenes, together with [code]scenes/main_heights.res[/code], the heightmap its ground
+## scenes, together with [code]scenes/testing/playground_heights.res[/code], the heightmap its ground
 ## is carved from. Running it again regenerates both from scratch, so an edit made to
-## main.tscn in the editor is lost unless it is made here as well. What the level
+## playground.tscn in the editor is lost unless it is made here as well. What the level
 ## contains, and why it is shaped the way it is, is in docs/level_authoring.md.
 ##
 ## Coordinates below are the layout's own: x east, z south, the oval centred on the
@@ -18,8 +18,8 @@ extends SceneTree
 const Kit := preload("res://tools/scene_kit.gd")
 const Track := Kit.Track
 
-const SCENE_PATH := "res://scenes/main.tscn"
-const HEIGHTS_PATH := "res://scenes/main_heights.res"
+const SCENE_PATH := "res://scenes/testing/playground.tscn"
+const HEIGHTS_PATH := "res://scenes/testing/playground_heights.res"
 
 #region Layout
 ## Moves the layout so that the level as a whole - oval, wye and hill - sits centred

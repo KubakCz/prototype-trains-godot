@@ -1,5 +1,5 @@
 extends SceneTree
-## Builds the stations demo, [code]scenes/demos/stations.tscn[/code].
+## Builds the stations demo, [code]scenes/testing/stations.tscn[/code].
 ##
 ## [codeblock]
 ## godot --headless --path . --script res://tools/build_stations_demo.gd
@@ -36,7 +36,7 @@ extends SceneTree
 const Kit := preload("res://tools/scene_kit.gd")
 const Track := Kit.Track
 
-const SCENE_PATH := "res://scenes/demos/stations.tscn"
+const SCENE_PATH := "res://scenes/testing/stations.tscn"
 
 const RAILHEAD := 0.25
 const BED_DEPTH := 0.25

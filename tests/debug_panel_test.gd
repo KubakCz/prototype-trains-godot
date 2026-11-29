@@ -16,7 +16,7 @@ var _panels: Array[DebugPanel] = []
 
 
 func before_each() -> void:
-	_scene = await load_scene("res://scenes/main.tscn")
+	_scene = await load_scene("res://scenes/testing/playground.tscn")
 	_overlay = _scene.get_node("DebugUi/MarkerOverlay")
 	_panels.clear()
 	# The column starts hidden (see the tests of that below); everything else here
@@ -28,7 +28,7 @@ func before_each() -> void:
 
 
 func test_a_scene_opens_with_every_section_folded() -> void:
-	if not assert_eq(_panels.size(), 3, "main.tscn has three debug sections"):
+	if not assert_eq(_panels.size(), 3, "playground.tscn has three debug sections"):
 		return
 	for panel in _panels:
 		assert_false(panel.expanded, "%s starts folded" % panel.name)

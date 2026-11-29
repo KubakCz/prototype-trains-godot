@@ -7,7 +7,7 @@ extends TestCase
 ## two answers are the same; this is where that is checked, on analytic hills built
 ## here and on the baked heightmaps of the playground and the desert level.
 
-const SCENES := ["res://scenes/main.tscn", "res://scenes/levels/desert.tscn"]
+const SCENES := ["res://scenes/testing/playground.tscn", "res://scenes/levels/desert.tscn"]
 ## Points per scene. Few, because the reference answer walks every triangle.
 const SAMPLES := 24
 ## The ray cast is the less exact of the two: it starts 10 km up, where a float

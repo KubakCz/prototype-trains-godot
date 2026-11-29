@@ -169,7 +169,7 @@ back (`end_behavior`).
 
 ## The stations demo
 
-`scenes/demos/stations.tscn` is **generated** by
+`scenes/testing/stations.tscn` is **generated** by
 [`tools/build_stations_demo.gd`](../tools/build_stations_demo.gd) - edit that and re-run it, never
 the scene. A flat 2000 x 400 m board with a two-way double main line (`NorthMain`, `SouthMain`,
 5 m apart, an S-bend at each end) between `WestGate` ("West") and `EastGate` ("East"), and on it:
@@ -196,7 +196,7 @@ backing out of a dead end is pointed back the way it came.
 
 ## The playground
 
-`scenes/main.tscn` is the level to test things on: every kind of junction the prototype has, on
+`scenes/testing/playground.tscn` is the level to test things on: every kind of junction the prototype has, on
 a layout small enough that a train gets from one to the next in seconds. It is **generated** by
 [`tools/build_playground.gd`](../tools/build_playground.gd):
 
@@ -207,8 +207,8 @@ godot --headless --path . --script res://tools/build_playground.gd
 
 The script is the source, not the scene. It draws every rail as a turtle walk of straights and
 circular arcs, so each branch leaves its points exactly tangent. It also places the junctions,
-the signals and the trains, carves the terrain, and writes `main.tscn` - hand-readable, like the
-demos - and `scenes/main_heights.res`. A re-run overwrites both, so an edit made in the editor
+the signals and the trains, carves the terrain, and writes `scenes/testing/playground.tscn` - hand-readable, like the
+demos - and `scenes/testing/playground_heights.res`. A re-run overwrites both, so an edit made in the editor
 is lost unless it is made in the script too. It prints a clearance report: any two stretches of
 track closer than 4.6 m in plan away from a junction.
 

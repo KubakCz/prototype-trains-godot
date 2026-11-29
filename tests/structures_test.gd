@@ -1,11 +1,11 @@
 extends TestCase
-## Bridges and tunnels, on [code]scenes/demos/structures.tscn[/code]: three straight
+## Bridges and tunnels, on [code]scenes/testing/structures.tscn[/code]: three straight
 ## lines side by side - StoneLine, SteelLine and TimberLine, each built in one
 ## bridge style - crossing a short, a middling and a long gully, then a ridge they
 ## all tunnel through, with a train shuttling up and down each. The playground and
 ## the desert level dress their own bridge and tunnels the same way.
 
-const DEMO_SCENE := "res://scenes/demos/structures.tscn"
+const DEMO_SCENE := "res://scenes/testing/structures.tscn"
 const LINES := {
 	"StoneLine": Bridge.Style.STONE_ARCH,
 	"SteelLine": Bridge.Style.STEEL_TRUSS,
@@ -226,7 +226,7 @@ func test_every_train_runs_over_its_bridges_and_through_its_tunnel() -> void:
 
 ## The other two levels dress what their terrain already had.
 func test_the_playground_and_the_desert_dress_their_bridges_and_tunnels() -> void:
-	for entry: Array in [["res://scenes/main.tscn", 1, 1], ["res://scenes/levels/desert.tscn", 1, 5]]:
+	for entry: Array in [["res://scenes/testing/playground.tscn", 1, 1], ["res://scenes/levels/desert.tscn", 1, 5]]:
 		var level := await load_scene(entry[0])
 		var bridges := 0
 		var tunnels := 0

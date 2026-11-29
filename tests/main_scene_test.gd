@@ -1,5 +1,5 @@
 extends TestCase
-## The playground, scenes/main.tscn: every kind of junction the prototype has on one
+## The playground, scenes/testing/playground.tscn: every kind of junction the prototype has on one
 ## small layout, every way into every one of them protected by a signal, four trains
 ## waiting at red, and one carved corner with a bridge and a tunnel.
 ##
@@ -25,7 +25,7 @@ extends TestCase
 ## after that either read the settled state or walk the network, putting back
 ## whatever points they set.
 
-const MAIN_SCENE := "res://scenes/main.tscn"
+const MAIN_SCENE := "res://scenes/testing/playground.tscn"
 const SETTLE_FRAMES := 1100
 ## Ground this far above the railhead is over the roof of a train: a tunnel.
 const TUNNEL_CLEARANCE := 4.5

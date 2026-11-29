@@ -2,7 +2,7 @@
 
 Step 7: the places trains are going, how they get on the level, what they do when they get
 there and how that is shown. The track they run on is in [turnouts.md](turnouts.md), the train
-itself in [trains.md](trains.md). The demo is `scenes/demos/stations.tscn`; the desert level
+itself in [trains.md](trains.md). The demo is `scenes/testing/stations.tscn`; the desert level
 ([level_authoring.md](level_authoring.md)) has the same nodes on a real map. Engine traps are in
 [track-network.md](../.claude/rules/track-network.md).
 
@@ -130,8 +130,8 @@ went through every stop - and is freed.
   buffer for ever.
 - An `IN` track does not take a train off, even its destination's.
 
-Nothing here scores. `Train.reached` and `route_finished` are the hooks step 9's points are
-built on.
+Nothing here scores. `Train.reached` and `route_finished` are the hooks the points are built
+on ([game_modes.md](game_modes.md)).
 
 ## The spawner
 

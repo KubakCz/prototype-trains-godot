@@ -27,7 +27,7 @@ into every session, so anything that only matters for one subsystem lives with t
 - **GDScript**, no C#. Warnings are errors: untyped/`Variant` inference fails the parse,
   so annotate explicitly (`var x: float = a if c else b`) rather than using `:=` on
   anything the analyser can't type.
-- Main scene: `scenes/main.tscn`.
+- Main scene: `scenes/main_menu.tscn`; the playground is `scenes/testing/playground.tscn`.
 
 ## Commands
 
@@ -58,15 +58,15 @@ tests/run.sh --windowed
 tests/run.sh --window visible    # ... or leave it where you can watch a click test fail
 
 # Open a scene in the editor without a human, to exercise @tool paths.
-godot --headless --path . --editor res://scenes/main.tscn --quit-after 90
+godot --headless --path . --editor res://scenes/testing/playground.tscn --quit-after 90
 
-# Regenerate the playground - scenes/main.tscn and its heightmap - from tools/build_playground.gd.
+# Regenerate the playground - scenes/testing/playground.tscn and its heightmap - from tools/build_playground.gd.
 # Overwrites both; see docs/level_authoring.md.
 godot --headless --path . --script res://tools/build_playground.gd
 
-# Same for the bridges-and-tunnels demo, scenes/demos/structures.tscn; see docs/track.md.
+# Same for the bridges-and-tunnels demo, scenes/testing/structures.tscn; see docs/track.md.
 godot --headless --path . --script res://tools/build_structures_demo.gd
-# ... and the stations demo, scenes/demos/stations.tscn; see docs/level_authoring.md.
+# ... and the stations demo, scenes/testing/stations.tscn; see docs/level_authoring.md.
 godot --headless --path . --script res://tools/build_stations_demo.gd
 ```
 
@@ -75,7 +75,7 @@ and a windowed run opens its window on a private Windows desktop, so nothing of 
 screen and nothing takes the keyboard.
 
 To eyeball a change without a human at the keyboard: run a throwaway `Node` scene
-that instantiates `main.tscn`, `await RenderingServer.frame_post_draw` ~30 times, then
+that instantiates `scenes/testing/playground.tscn`, `await RenderingServer.frame_post_draw` ~30 times, then
 `get_viewport().get_texture().get_image().save_png("user://shot.png")`. Output lands in
 `~/.local/share/godot/app_userdata/Train game prototype/` (Windows:
 `%APPDATA%\Godot\app_userdata\Train game prototype\`). Needs a real window — omit
@@ -109,10 +109,11 @@ scripts/trains/   Train, TrainCar and the resource types (CarType, LocomotiveTyp
 scripts/traffic/  interest points, stations, outside connections, routes, the spawner
 scripts/track/    the generated track meshes, bridges and tunnels
 scripts/world/    Ground, the terrain
-scripts/ui/       gameplay UI: the floating marker overlay and its widgets, the route list
+scripts/ui/       gameplay UI: the marker overlay and its widgets, the route list, the round readout, the menu
+scripts/game/     the session (mode, menu <-> level) and the round (points, clock)
 scripts/debug/    the debug HUD panels and the camera rig
 rolling_stock/    shared locomotive and wagon types (.tres); train_types/ the spawner's recipes
-scenes/           main.tscn (generated), demos/, levels/
+scenes/           main_menu.tscn, levels/, testing/ (playground and demos)
 tools/            setup_godot.sh and the generators for the generated scenes
 tests/            the suite: framework/, support/ fixtures, *_test.gd
 ```
@@ -120,8 +121,8 @@ tests/            the suite: framework/, support/ fixtures, *_test.gd
 The class-by-class map, every scene and what it is for, and the core model (rails as `Path3D`,
 why `PathFollow3D` is not used, how a train's direction is held) are in
 [docs/architecture.md](docs/architecture.md). **Read it before a change that adds a class or a
-scene.** Three scenes are **generated** - `scenes/main.tscn`, `scenes/demos/structures.tscn` and
-`scenes/demos/stations.tscn`: edit their `tools/build_*.gd` and re-run, never the `.tscn`.
+scene.** Three scenes are **generated** - `scenes/testing/playground.tscn`, `scenes/testing/structures.tscn` and
+`scenes/testing/stations.tscn`: edit their `tools/build_*.gd` and re-run, never the `.tscn`.
 Every scene is driven by the tests under `tests/`; keep them working.
 
 ## Where things are written down
@@ -138,6 +139,7 @@ section: list a file's headings first (`grep -n '^#' docs/x.md`) and open the pa
 | [docs/trains.md](docs/trains.md) | consists and rolling-stock types, acceleration and braking, what a train stops for, overrunning, derailment and collisions, the front marker, selection |
 | [docs/stations.md](docs/stations.md) | interest points, stations and outside connections, routes, the spawner, what a train does at a station and on leaving, liveries, the two ways a route is shown |
 | [docs/signals.md](docs/signals.md) | which direction a signal governs, the stopping rule written from the nose, `signals_from`, the three widget styles |
+| [docs/game_modes.md](docs/game_modes.md) | the menu, the modes, what scores, the round, pause and result |
 | [docs/ui.md](docs/ui.md) | interface scale, the floating marker layer and its de-cluttering, the debug HUD's panels and keys |
 | [docs/level_authoring.md](docs/level_authoring.md) | snapping rails to the terrain, and welding a branch onto a turnout (with and without the editor) |
 | [docs/track.md](docs/track.md) | the generated track: where the rails are cut and why, moving blades, check rails, shared timbers, ballast, buffer stops, chunks and editor rebuilds; bridges, tunnels and the holes they cut in the ground |
@@ -202,14 +204,13 @@ The traps every script can hit. Those that belong to one area are in `.claude/ru
   "Invalid cast: can't convert a non-object value to an object type" at runtime, where
   object-to-object casts merely give `null`. Test `if value is Object` before casting anything
   that came in as `Variant`.
-- Debug controls use physical keycodes rather than `InputMap` actions, keeping the project's
-  action list free for real gameplay. Throwing a turnout is *gameplay*, so it goes through the
-  `interact` action (left mouse button) — the first entry in the project's action list, and the
-  one signals and selecting a train reuse.
+- Debug controls use physical keycodes, keeping the `InputMap` for gameplay. Throwing a turnout
+  is gameplay: the `interact` action (left mouse), which signals and selecting a train reuse.
 - **A class that Train names cannot name Train back.** `OutsideConnection.spawn_pose` returns the
   facing as a bare `1` / `-1` rather than `Train.ALONG_RAIL`, for the same reason `Rail` holds
   `Array[Node]`: `Train` names `InterestPoint`, `Station` and `OutsideConnection`, and a cycle of
   class names between scripts is where the parser starts failing on things that look fine.
+- **`--check-only` cannot resolve autoload names.** Scripts call `GameSession`, not `Session`.
 
 ## Keeping these notes small
 

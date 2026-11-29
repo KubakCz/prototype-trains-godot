@@ -1,6 +1,6 @@
 class_name StationsDemoCase
 extends TestCase
-## Shared fixture for the suites that drive [code]scenes/demos/stations.tscn[/code], built
+## Shared fixture for the suites that drive [code]scenes/testing/stations.tscn[/code], built
 ## by tools/build_stations_demo.gd: a double main line, NorthMain and SouthMain, 5 m
 ## apart, running west to east with an S-bend at each end and a gate beyond each (West,
 ## East). Central spans both mains and the CentralLoop north of them; the Mine's two
@@ -34,7 +34,7 @@ extends TestCase
 ## the exact ones off the points with [method mark] and [method stop_mark] rather than
 ## writing them down.
 
-const DEMO_SCENE := "res://scenes/demos/stations.tscn"
+const DEMO_SCENE := "res://scenes/testing/stations.tscn"
 
 var demo: Node
 var spawner: TrainSpawner

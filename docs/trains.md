@@ -3,7 +3,7 @@
 Step 5: a locomotive and its wagons, getting going and stopping under their own power and their
 own brakes, and the things that take a train off the rails. The track they run on is in
 [turnouts.md](turnouts.md), the signals they stop for in [signals.md](signals.md), the train
-panel in [ui.md](ui.md). The demo is `scenes/demos/trains.tscn`; the playground's four trains and
+panel in [ui.md](ui.md). The demo is `scenes/testing/trains.tscn`; the playground's four trains and
 the desert level's three all have consists.
 
 ## A train is its consist
@@ -224,7 +224,7 @@ frame there are four walks: the look ahead, the move, and the two that place it.
 
 ## The demo
 
-`scenes/demos/trains.tscn`: three straight lines 5 m apart, 500 m long.
+`scenes/testing/trains.tscn`: three straight lines 5 m apart, 500 m long.
 
 - The **express**, a **loaded freight** and the **same freight empty** start abreast, from rest,
   and run up to a red signal each at the far end: the express is away and stopped while the full

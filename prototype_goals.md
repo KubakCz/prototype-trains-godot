@@ -124,15 +124,16 @@ always available
 * After a double click the camera keeps following the train - also after it stops and starts again - until the player moves the camera by hand (panning; rotating and zooming don't count)
 * While a train stands at a station, the station's icon over the train doesn't disappear instantly - it goes like a clock: full when the stop starts, then swept away clockwise from twelve (50% of the stop done - only the left half is left, 75% - only the last quarter...)
 
-## 9. Menu and game modes
+## 9. Menu and game modes *(done)*
 
 * Point system - player receives one point per train reaching an interest point from its route list
-* Game mode Endless - already present. Nothing stops you; just play forever
-* Game mode Timed - get as many points in a set time
-* Game mode Target Score - get a set amount of points as fast as possible
+* We'll have 3 different gamemodes:
+  * Game mode Endless - already present. Nothing stops you; just play forever
+  * Game mode Timed - get as many points in a set time
+  * Game mode Target Score - get a set amount of points as fast as possible
 * Both time information and number of collected points are displayed next to each other in the middle-top of the screen.
 * By default, when a map is opened from the editor, it starts in endless mode
-* The game has a simple menu, which allows you to choose any existing map (contains "testing" subfolder) and any game mode - click on map, then select play mode
+* The game has a simple menu (main scene), which allows you to choose any existing map (contains "testing" subfolder) and any game mode - click on map button, then select play mode
 
 ## 10. Block locking
 

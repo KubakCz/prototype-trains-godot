@@ -1,6 +1,6 @@
 class_name CompoundDemoCase
 extends TestCase
-## Fixture for the [code]scenes/demos/compound_turnouts.tscn[/code] layout, on
+## Fixture for the [code]scenes/testing/compound_turnouts.tscn[/code] layout, on
 ## flat ground, west to east along +X:
 ##
 ## - [b]ThreeWay[/b] on ThreeWayMain: LeftPoints at 100 m, RightPoints 4 m further
@@ -20,7 +20,7 @@ extends TestCase
 ##
 ## A fresh copy for every test, with every train stopped.
 
-const DEMO_SCENE := "res://scenes/demos/compound_turnouts.tscn"
+const DEMO_SCENE := "res://scenes/testing/compound_turnouts.tscn"
 
 var demo: Node
 var three_way: CompoundTurnout
