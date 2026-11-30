@@ -141,6 +141,12 @@ func note(text: String) -> void:
 	_notes.append(text)
 
 
+## What a test that needs a window skips with when there is none. A parallel run
+## ([code]--jobs[/code]) runs every suite headless and then reruns exactly the tests
+## that skipped with this, in the runner's own window, so spell it this way.
+const NO_WINDOW := "no window (run with -Windowed)"
+
+
 ## Marks the test (or, from [method before_all], the whole suite) as not applicable
 ## rather than failing it - no window for a click test, say. Return straight after
 ## calling it; nothing else stops the test.

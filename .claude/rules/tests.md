@@ -56,3 +56,16 @@ Traps for running and writing the suite. Found the hard way; keep new ones in th
 - **A script error inside a test does not fail it.** The runner only counts assertions, so a test
   that dies halfway - a method called on the wrong type - reports PASS on whatever it asserted
   before. Read the log for `SCRIPT ERROR` lines after writing a test, not just the RESULT line.
+- **Loading a level is what a test costs, and the track's meshes were most of a load.**
+  `TrackMesher` meshed the whole track in every `load_scene` - ~0.6 s of the stations demo's
+  ~0.7 s, ~250 times a run, 100 of the suite's 169 s - for a headless run that draws nothing.
+  The runner sets `TrackMesher.build_on_load = false` and only `track_mesh_test` turns it back
+  on, so **no other suite can see the track meshes**: a new test that needs them belongs in
+  `track_mesh_test`, or switches the build on in its own `before_all` and off in `after_all`.
+  Anything new that a level builds only to be drawn wants the same switch.
+- **Suites run in parallel, each in its own engine** (`--jobs`). Nothing may pass state between
+  suites, nothing may depend on suite order, and a suite writing a file must give it a name of
+  its own. A test that needs a window skips with `TestCase.NO_WINDOW` and no other wording - a
+  windowed parallel run reruns exactly those, and a test skipped any other way silently never
+  runs. Over 15 s a suite, or 5 s a test, the run lists it under `SLOW`: see tests/README.md,
+  "Keeping it fast".

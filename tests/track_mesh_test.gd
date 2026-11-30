@@ -23,8 +23,14 @@ var _scenes: Dictionary[String, Node] = {}
 
 
 func before_all() -> void:
+	# The runner switches the build off for every other suite.
+	TrackMesher.build_on_load = true
 	for path: String in SCENES:
 		_scenes[path] = await load_scene(path)
+
+
+func after_all() -> void:
+	TrackMesher.build_on_load = false
 
 
 func _mesher(path: String) -> TrackMesher:

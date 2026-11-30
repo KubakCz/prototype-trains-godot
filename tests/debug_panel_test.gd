@@ -139,7 +139,7 @@ func test_the_rail_lines_row_draws_every_rail() -> void:
 ## have to find your line in by name.
 func test_the_readout_marks_what_the_mouse_is_on() -> void:
 	if not has_display():
-		skip("no window (run with -Windowed)")
+		skip(NO_WINDOW)
 		return
 	# Distance is irrelevant under this rule, so the widget is open whatever the
 	# camera is doing, and its rect is a place the pointer can be put.
@@ -191,7 +191,7 @@ func test_folding_shrinks_the_column() -> void:
 
 func test_a_click_on_a_header_folds_the_section() -> void:
 	if not has_display():
-		skip("no window (run with -Windowed)")
+		skip(NO_WINDOW)
 		return
 	var panel := _panels[0]
 	await frames(2)

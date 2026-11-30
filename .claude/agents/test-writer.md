@@ -21,8 +21,10 @@ run git.
 
 Before writing:
 
-- Read the "Writing them" section of `tests/README.md` - the framework, the hooks, the
-  assertions, the fixtures - and one or two existing suites closest to what you are testing.
+- Read the "Writing them" and "Keeping it fast" sections of `tests/README.md` - the framework,
+  the hooks, the assertions, the fixtures, the time budget - and one or two existing suites
+  closest to what you are testing. A level that the tests only read is loaded once, in
+  `before_all`; adding to a suite that would take it past 15 s means a new suite instead.
 - The traps for headless runs are in `.claude/rules/tests.md`, loaded once you open a file
   under `tests/`. Time is counted in physics frames, never wall clock.
 
@@ -31,7 +33,8 @@ that is what the report prints. Cover the rule, its edge cases and every failure
 given. Keep the comment density of the surrounding suites.
 
 Then run `godot --headless --path . --check-only --script res://tests/<file>` on each new file
-and `tests/run.sh <suite>` for each new suite (add `--windowed` for anything that clicks).
+and `tests/run.sh <suite>` for each new suite (add `--windowed` for anything that clicks). Its
+`RESULT` line must read `slow=0`.
 
 ## The report
 

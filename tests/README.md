@@ -28,6 +28,8 @@ tests/run.sh --window visible      # ... on your own desktop, where you can watc
 tests/run.sh --json results.json   # machine-readable report as well
 tests/run.sh --speed 1             # real time instead of the default 128x
 tests/run.sh --color always        # colour even through a pipe (--no-color for none)
+tests/run.sh --jobs 4              # suites at once (default: half the logical processors)
+tests/run.sh --jobs 1              # one engine, one suite after another
 ```
 
 It finds `godot` on `PATH` (`tools/setup_godot.sh` installs it) unless `$GODOT` says otherwise,
@@ -42,6 +44,24 @@ On Windows, `tests\run.ps1` is the same runner in PowerShell (`-Windowed`, `-Win
 
 Filters match on substrings and `::` splits suite from test, so a filter can be as vague or as
 exact as you like.
+
+### Suites run in parallel
+
+Whenever more than one suite is planned, each runs in a headless engine of its own, `--jobs` of
+them at a time (default: half the logical processors - on 20 of them, 8 engines finished sooner
+than 20). The runner that started them prints each suite's block whole as it finishes, adds up
+their reports into the usual summary, `RESULT` line and `--json`, and exits as a serial run
+would. Slowest suites start first, by the times the last run left in
+`user://test_durations.json` (only an ordering hint - delete it freely). An engine that dies
+mid-suite shows up as a suite that could not run.
+
+A **windowed** run does the same, then reruns in its own window exactly the tests the headless
+engines skipped with `TestCase.NO_WINDOW` - which is why a test that needs a window must skip
+with that constant and nothing else. `--jobs 1` gives the old behaviour: one engine, every suite
+in turn, which is also what a run of a single suite does anyway.
+
+Measured on the 20-thread sandbox, 351 tests: serial 169 s before the change below, 72 s serial
+after it, 12 s at `--jobs 8`, 23 s at `--jobs 4`; windowed 36 s.
 
 ### How fast to run the clock
 
@@ -115,7 +135,7 @@ Failures repeat at the bottom under `FAILED`, and the run ends with one line mea
 grepped:
 
 ```
-RESULT ok=true tests=23 passed=23 failed=0 skipped=0 errors=0 duration_ms=13862
+RESULT ok=true tests=23 passed=23 failed=0 skipped=0 errors=0 slow=0 duration_ms=13862
 ```
 
 `--json` writes the same information with the notes and failures attached to each test, for
@@ -222,6 +242,38 @@ signals; `TrainDemoCase.place()` starts it from rest unless told a speed. Either
 seconds - 4.4 s from 16 m/s for a lone passenger locomotive - and a test that checks a train is
 *held* has to give it time to come to a stand: `blocking_signal` and friends are only set once
 it has. Anything placed over another train collides with it, so park the others out of the way.
+
+## Keeping it fast
+
+**The suite has a budget: under a minute for everything, on a four-core machine.** A parallel
+run lasts about as long as its slowest suite plus an engine's start (~1 s), so the budget is
+kept per suite and per test, and the runner enforces both: a suite over **15 s** or a test over
+**5 s** (`SUITE_BUDGET_MS`, `TEST_BUDGET_MS` in the runner) is listed under `SLOW` at the end
+of the run and counted in `RESULT ... slow=N`. It does not fail the run - timings wobble between
+machines - but `slow` should read 0 before a step is reported done. The summary also names the
+slowest suite, which is the number to watch.
+
+Where the time goes, and what to do when a suite turns up under `SLOW`:
+
+- **Loading a level is the expensive part, not the test.** A test that drives a train for a
+  minute of game time costs a few hundred milliseconds at x128; loading
+  `scenes/testing/stations.tscn` costs ~80 ms - and cost ~750 ms before the runner stopped the
+  track being meshed (`TrackMesher.build_on_load`, off for every suite but `track_mesh_test`). A
+  suite that only *reads* a level - configuration, geometry, warnings - loads it once in
+  `before_all` (as `main_scene_test` and `track_mesh_test` do), not once per test in
+  `before_each`.
+- **A suite that has grown past its budget is split**, along the lines its tests already fall
+  into (`spawner_test` is the first candidate: spawning, placement, leaving). Each part runs in
+  its own engine, so splitting is the one fix that always shortens the run.
+- **Something new built as a level loads** - meshes, bakes, anything only drawn - gets the same
+  treatment as the track: a switch the runner turns off, and the one suite that checks it turns
+  it back on. `--json` gives every test's `duration_ms`, which finds it.
+
+There is deliberately **no "run only the tests affected by my change"** mode. Nearly every suite
+loads a whole level, and a level reaches nearly every script, so the affected set of almost any
+change is almost everything - and getting it wrong means a regression the run said was clean.
+Under a minute for all of it is the cheaper rule; filters (`tests/run.sh driving`) are there for
+the inner loop while working on one thing.
 
 ## What is here
 

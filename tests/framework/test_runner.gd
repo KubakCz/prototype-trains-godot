@@ -20,6 +20,9 @@ extends SceneTree
 ## --speed <n>       run the clock n times faster (default 128)
 ## --window <where>  where a windowed run puts its window: desktop (the default,
 ##                   set up by the wrapper), minimized, offscreen or visible
+## --jobs <n>        how many suites run at once, each in an engine of its own
+##                   (default: half the logical processors; 1 runs everything in
+##                   this process)
 ## --quiet           result lines only, no per-test notes
 ## --color <when>    always, never, or auto - the default, which colours unless
 ##                   NO_COLOR is set (run.ps1 / run.sh turn it off when redirected)
@@ -32,6 +35,14 @@ extends SceneTree
 ## not collected, since they do not match the suffix.
 ##
 ## Exits 0 when everything passed or skipped, 1 on any failure, 2 on bad arguments.
+##
+## [b]A run is parallel[/b] whenever more than one suite is planned and
+## [code]--jobs[/code] allows it: every suite gets a headless engine of its own,
+## the slowest first (by the last run's times, kept in [constant _HISTORY_PATH]),
+## each suite's block is printed whole as it finishes, and the reports are added
+## up here. A windowed run then reruns, in its own window, exactly the tests the
+## headless engines skipped with [constant TestCase.NO_WINDOW]. The engines are
+## this same script started with [code]--worker <suite>[/code].
 
 const TESTS_ROOT := "res://tests"
 const SUITE_SUFFIX := "_test.gd"
@@ -42,6 +53,26 @@ const SUITE_SUFFIX := "_test.gd"
 ## the simulation that many times faster than real time. Frame counts inside a test
 ## therefore mean the same thing at any speed.
 const BASE_TICKS := 60
+
+## What one suite may take, in milliseconds. A parallel run lasts about as long
+## as its slowest suite plus an engine's start, so this is what keeps the whole
+## suite inside a minute however many suites there are; past it the summary
+## lists the suite under SLOW - split it, or load its level once in
+## [method TestCase.before_all] instead of once per test (tests/README.md,
+## "Keeping it fast").
+const SUITE_BUDGET_MS := 15000
+## What one test may take. Past it, a test is nearly always loading a level it
+## does not need, or waiting out a clock it could have run faster.
+const TEST_BUDGET_MS := 5000
+
+## The last run's time per suite, in milliseconds, so a parallel run can start
+## the slowest first. Only an ordering hint: a missing or stale file costs a
+## second or two of wall time, nothing else.
+const _HISTORY_PATH := "user://test_durations.json"
+## Where the engines of a parallel run write their reports.
+const _WORKER_DIR := "user://test_workers"
+## How often a parallel run looks at its engines, in real seconds.
+const _POLL_SECONDS := 0.02
 
 const _LABELS: Dictionary[String, String] = {
 	"passed": "PASS", "failed": "FAIL", "skipped": "SKIP",
@@ -80,6 +111,11 @@ var _quiet := false
 var _list_only := false
 var _colour_when := "auto"
 var _window_where := "desktop"
+## How many suites run at once; 0 is half the logical processors.
+var _jobs := 0
+## Set on an engine a parallel run started: the one suite it runs, whose block
+## it prints and whose totals it leaves to the parent, through the report.
+var _worker_suite := ""
 ## Resolved from [member _colour_when] once the arguments are in.
 var _colour := false
 
@@ -190,7 +226,8 @@ func _below_every_screen() -> Vector2i:
 
 
 func _run() -> void:
-	var paths := _discover()
+	var paths: PackedStringArray = [_worker_suite] if not _worker_suite.is_empty() \
+			else _discover()
 	var plan: Array[Dictionary] = []
 	for path: String in paths:
 		var entry := _plan_suite(path)
@@ -210,22 +247,35 @@ func _run() -> void:
 	Engine.physics_ticks_per_second = BASE_TICKS * _speed
 	Engine.time_scale = float(_speed)
 	Engine.max_physics_steps_per_frame = maxi(8, 2 * _speed)
+	# The track meshes are most of what loading a level costs and no suite but
+	# track_mesh_test looks at them; it switches them back on for itself.
+	TrackMesher.build_on_load = false
 
-	var total := 0
-	for entry: Dictionary in plan:
-		total += (entry["tests"] as PackedStringArray).size()
-	print(_paint("%d test%s in %d suite%s, clock x%d, %s"
-			% [total, "" if total == 1 else "s", plan.size(),
-			"" if plan.size() == 1 else "s", _speed,
-			"headless" if DisplayServer.get_name() == "headless"
-			else "windowed, %s" % _window_where], "faint"))
+	# Half the logical processors by default: measured on 20 of them, 8 engines
+	# finished sooner than 20 contending for the same cores.
+	var jobs := mini(_jobs if _jobs > 0 else maxi(1, OS.get_processor_count() / 2),
+			plan.size())
+	if _worker_suite.is_empty():
+		var total := 0
+		for entry: Dictionary in plan:
+			total += (entry["tests"] as PackedStringArray).size()
+		print(_paint("%d test%s in %d suite%s, clock x%d, %s%s"
+				% [total, "" if total == 1 else "s", plan.size(),
+				"" if plan.size() == 1 else "s", _speed,
+				"headless" if DisplayServer.get_name() == "headless"
+				else "windowed, %s" % _window_where,
+				", %d at once" % jobs if jobs > 1 else ""], "faint"))
 
 	var started := Time.get_ticks_msec()
-	for entry: Dictionary in plan:
-		await _run_suite(entry)
+	if jobs > 1:
+		await _run_parallel(plan, jobs)
+	else:
+		for entry: Dictionary in plan:
+			await _run_suite(entry)
 	var duration := Time.get_ticks_msec() - started
 
-	_print_summary(duration)
+	if _worker_suite.is_empty():
+		_print_summary(duration)
 	if not _json_path.is_empty():
 		_write_json(duration)
 	quit(1 if _failed + _errors > 0 else 0)
@@ -310,6 +360,137 @@ func _run_suite(entry: Dictionary) -> void:
 ## a plain one hands back its return value.
 func _invoke(case: TestCase, method: String) -> void:
 	await case.call(method)
+#endregion
+
+
+#region Parallel
+## Runs every suite in [param plan] in an engine of its own, [param jobs] at a
+## time, and adds their reports up as if they had run here.
+func _run_parallel(plan: Array[Dictionary], jobs: int) -> void:
+	var history := _load_history()
+	var queue := plan.duplicate()
+	# Longest first, so the slowest suite is not the one left running alone at the
+	# end; a suite with no history yet goes first, as if it were the slowest.
+	queue.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return float(history.get(a["name"], INF)) > float(history.get(b["name"], INF)))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(_WORKER_DIR))
+
+	var running: Array[Dictionary] = []
+	# Per suite path, the tests that skipped for want of a window.
+	var windowless: Dictionary[String, PackedStringArray] = {}
+	while not queue.is_empty() or not running.is_empty():
+		while running.size() < jobs and not queue.is_empty():
+			var entry: Dictionary = queue.pop_front()
+			if entry.has("error"):
+				await _run_suite(entry)
+				continue
+			running.append(_start_worker(entry))
+		for worker: Dictionary in running.duplicate():
+			if _drain(worker):
+				running.erase(worker)
+				var entry: Dictionary = worker["entry"]
+				history[entry["name"]] = Time.get_ticks_msec() - int(worker["started"])
+				_finish_worker(worker, windowless)
+		await create_timer(_POLL_SECONDS, true, false, true).timeout
+	_save_history(history)
+
+	for path: String in windowless:
+		var entry := _plan_suite(path)
+		entry["tests"] = windowless[path]
+		await _run_suite(entry)
+		# One report per suite, as a serial run gives.
+		var rerun: Dictionary = _suites.pop_back()
+		for report: Dictionary in _suites:
+			if report["path"] == path:
+				(report["tests"] as Array).append_array(rerun["tests"])
+
+
+func _start_worker(entry: Dictionary) -> Dictionary:
+	var report := ProjectSettings.globalize_path(
+			_WORKER_DIR.path_join("%s.json" % entry["name"]))
+	DirAccess.remove_absolute(report)
+	var args: PackedStringArray = ["--headless", "--path",
+			ProjectSettings.globalize_path("res://"),
+			"--script", (get_script() as Script).resource_path, "--",
+			"--worker", entry["path"], "--json", report, "--speed", str(_speed),
+			"--color", "always" if _colour else "never"]
+	if _quiet:
+		args.append("--quiet")
+	args.append_array(_filters)
+	var pipes := OS.execute_with_pipe(OS.get_executable_path(), args, false)
+	return {
+		"entry": entry, "report": report, "started": Time.get_ticks_msec(),
+		"pid": pipes.get("pid", -1), "stdio": pipes.get("stdio"),
+		"stderr": pipes.get("stderr"), "output": PackedByteArray(),
+	}
+
+
+## Reads what [param worker] has written so far - it would stall on a full pipe
+## otherwise - and says whether it has finished.
+func _drain(worker: Dictionary) -> bool:
+	var pid: int = worker["pid"]
+	var running := pid > 0 and OS.is_process_running(pid)
+	var read := 0
+	var output: PackedByteArray = worker["output"]
+	for pipe_name: String in ["stdio", "stderr"]:
+		var pipe := worker[pipe_name] as FileAccess
+		if pipe == null:
+			continue
+		var chunk := pipe.get_buffer(1 << 16)
+		read += chunk.size()
+		output.append_array(chunk)
+	worker["output"] = output
+	return not running and read == 0
+
+
+func _finish_worker(worker: Dictionary,
+		windowless: Dictionary[String, PackedStringArray]) -> void:
+	var entry: Dictionary = worker["entry"]
+	var pid: int = worker["pid"]
+	print("\n" + (worker["output"] as PackedByteArray).get_string_from_utf8().strip_edges())
+	var parsed: Variant = null
+	if FileAccess.file_exists(worker["report"]):
+		parsed = JSON.parse_string(FileAccess.get_file_as_string(worker["report"]))
+	var suites: Array = (parsed as Dictionary).get("suites", []) if parsed is Dictionary else []
+	if suites.size() != 1:
+		var message := "its engine exited with %d and left no report" \
+				% (OS.get_process_exit_code(pid) if pid > 0 else -1)
+		print("  %s  %s" % [_paint("ERROR", "bad"), _paint(message, "fault")])
+		_suites.append({"path": entry["path"], "name": entry["name"], "tests": [],
+				"error": message})
+		_errors += 1
+		return
+	var report: Dictionary = suites[0]
+	_suites.append(report)
+	if report.has("error"):
+		_errors += 1
+	var kept: Array = []
+	for test: Dictionary in report["tests"] as Array:
+		if test["skipped"] == TestCase.NO_WINDOW and DisplayServer.get_name() != "headless":
+			var path: String = report["path"]
+			if not windowless.has(path):
+				windowless[path] = PackedStringArray()
+			windowless[path].append(test["name"])
+			continue
+		kept.append(test)
+		match test["status"]:
+			"passed": _passed += 1
+			"failed": _failed += 1
+			"skipped": _skipped += 1
+	report["tests"] = kept
+
+
+func _load_history() -> Dictionary:
+	if not FileAccess.file_exists(_HISTORY_PATH):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(_HISTORY_PATH))
+	return parsed as Dictionary if parsed is Dictionary else {}
+
+
+func _save_history(history: Dictionary) -> void:
+	var file := FileAccess.open(_HISTORY_PATH, FileAccess.WRITE)
+	if file != null:
+		file.store_string(JSON.stringify(history, "\t", true))
 #endregion
 
 
@@ -451,10 +632,44 @@ func _print_summary(duration: int) -> void:
 						% [_suite_name(suite["path"]), test["name"]], "suite"))
 				for failure: Dictionary in test["failures"] as Array:
 					print("      %s" % _paint(_failure_line(failure), "fault"))
+	var slow := _print_over_budget()
 	# One stable line for whatever is reading the log rather than the report file.
-	print("\nRESULT ok=%s tests=%d passed=%d failed=%d skipped=%d errors=%d duration_ms=%d"
+	print("\nRESULT ok=%s tests=%d passed=%d failed=%d skipped=%d errors=%d slow=%d duration_ms=%d"
 			% ["true" if _failed + _errors == 0 else "false", total, _passed,
-					_failed, _skipped, _errors, duration])
+					_failed, _skipped, _errors, slow, duration])
+
+
+## Lists the suites and tests over [constant SUITE_BUDGET_MS] and
+## [constant TEST_BUDGET_MS], and names the slowest suite either way - in a
+## parallel run, that one is most of the run's length. Returns how many were over.
+func _print_over_budget() -> int:
+	var lines: PackedStringArray = []
+	var slowest := ""
+	var slowest_ms := -1
+	for suite: Dictionary in _suites:
+		var suite_ms := 0
+		for test: Dictionary in suite["tests"] as Array:
+			var test_ms := int(test["duration_ms"])
+			suite_ms += test_ms
+			if test_ms > TEST_BUDGET_MS:
+				lines.append("  %s  %s" % [_paint("%s::%s" % [suite["name"], test["name"]],
+						"suite"), _paint("%.1f s, budget %.0f s per test"
+						% [test_ms / 1000.0, TEST_BUDGET_MS / 1000.0], "warn")])
+		if suite_ms > SUITE_BUDGET_MS:
+			lines.append("  %s  %s" % [_paint(suite["name"], "suite"),
+					_paint("%.1f s, budget %.0f s per suite"
+					% [suite_ms / 1000.0, SUITE_BUDGET_MS / 1000.0], "warn")])
+		if suite_ms > slowest_ms:
+			slowest_ms = suite_ms
+			slowest = suite["name"]
+	if not slowest.is_empty():
+		print(_paint("slowest suite: %s, %.1f s" % [slowest, slowest_ms / 1000.0], "faint"))
+	if not lines.is_empty():
+		print("\n%s %s" % [_paint("SLOW", "warn"),
+				_paint("(see tests/README.md, \"Keeping it fast\")", "faint")])
+		for line in lines:
+			print(line)
+	return lines.size()
 
 
 ## One count in the summary line, coloured only when it has something to say -
@@ -509,7 +724,8 @@ func _write_json(duration: int) -> void:
 		return
 	file.store_string(JSON.stringify(report, "\t") + "\n")
 	file.close()
-	print(_paint("report written to %s" % target, "faint"))
+	if _worker_suite.is_empty():
+		print(_paint("report written to %s" % target, "faint"))
 #endregion
 
 
@@ -561,6 +777,20 @@ func _parse_arguments() -> bool:
 				pass
 			"--quiet":
 				_quiet = true
+			"--jobs", "-j":
+				var raw: String = value if not value.is_empty() else _next(args, index)
+				if value.is_empty():
+					index += 1
+				if not raw.is_valid_int() or raw.to_int() < 1:
+					printerr("--jobs wants a whole number of suites at once")
+					return false
+				_jobs = raw.to_int()
+			"--worker":
+				# Internal: see "A run is parallel" at the top.
+				_worker_suite = value if not value.is_empty() else _next(args, index)
+				if value.is_empty():
+					index += 1
+				_jobs = 1
 			"--no-color", "--no-colour":
 				_colour_when = "never"
 			"--color", "--colour":
@@ -615,6 +845,8 @@ func _print_usage() -> void:
   --list          list what would run and stop
   --json <path>   also write a machine-readable report
   --speed <n>     run the clock n times faster than real time (default 128)
+  --jobs <n>      suites at once, each in its own engine (default: half the
+                  logical processors; 1 runs them one after another here)
   --quiet         result lines only, no per-test notes
   --color <when>  always, never or auto (the default; honours NO_COLOR)
   --windowed      keep a window, so the click tests run too (or -Windowed)

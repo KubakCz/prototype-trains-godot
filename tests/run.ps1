@@ -43,6 +43,11 @@
     nothing about what it simulates. Diminishing returns past a few hundred, and
     values in the thousands make it slower or hang - see tests/README.md.
 
+.PARAMETER Jobs
+    How many suites run at once, each in a headless engine of its own (default:
+    half the logical processors). -Jobs 1 runs them one after another in a single
+    engine. A windowed run then reruns the click tests in its own window.
+
 .EXAMPLE
     tests/run.ps1
 
@@ -71,6 +76,7 @@ param(
     [switch]$NoColor,
     [ValidateSet("", "auto", "always", "never")][string]$Color = "",
     [int]$Speed = 0,
+    [int]$Jobs = 0,
     [string]$Json = ""
 )
 
@@ -159,6 +165,7 @@ if ($List) { $runnerArgs += "--list" }
 if ($colour) { $runnerArgs += @("--color", $colour) }
 if ($Quiet) { $runnerArgs += "--quiet" }
 if ($Speed -gt 0) { $runnerArgs += @("--speed", "$Speed") }
+if ($Jobs -gt 0) { $runnerArgs += @("--jobs", "$Jobs") }
 if ($where) { $runnerArgs += @("--window", $where) }
 if ($Json) {
     if (-not [System.IO.Path]::IsPathRooted($Json)) {

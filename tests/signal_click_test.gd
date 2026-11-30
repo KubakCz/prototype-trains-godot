@@ -16,7 +16,7 @@ var _camera: Camera3D
 
 func before_all() -> void:
 	if not has_display():
-		skip("no window (run with -Windowed)")
+		skip(NO_WINDOW)
 
 
 func before_each() -> void:

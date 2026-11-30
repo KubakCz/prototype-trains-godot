@@ -36,7 +36,7 @@ Keep it short; the caller's context is the scarce thing. For each stage:
 ```
 import:      ok | FAILED | skipped
 check-only:  ok (7 scripts) | FAILED: res://scripts/x.gd:42: <the error line>
-suite:       exit 0 - RESULT ok=true tests=212 passed=210 failed=0 skipped=2 errors=0 duration_ms=...
+suite:       exit 0 - RESULT ok=true tests=212 passed=210 failed=0 skipped=2 errors=0 slow=0 duration_ms=...
 scene:       ok, no errors or warnings; printed "<the expected line>" | <the error lines>
 screenshot:  <one or two sentences on what is visible>; files: <absolute PNG paths>
 ```
@@ -45,6 +45,8 @@ screenshot:  <one or two sentences on what is visible>; files: <absolute PNG pat
   "all passed" - the caller checks your reading against them.
 - For each failed test: `suite::test`, the failing assertion's message, and at most ~20 lines of
   log around it. Nothing for tests that passed.
+- If `slow` is not 0, copy the `SLOW` block verbatim: the suite is over its time budget (see
+  tests/README.md, "Keeping it fast"), which the caller fixes before calling the step done.
 - For Godot errors and warnings anywhere: the line itself, with its script path and line number,
   de-duplicated (say "x37" rather than repeating it).
 - If a stage could not run, say why in one line.

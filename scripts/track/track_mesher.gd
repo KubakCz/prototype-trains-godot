@@ -37,6 +37,14 @@ const _BED_CLEAR := 1.8
 ## buffer stop.
 const _END_RUN := 2.0
 
+## Whether a level builds its track as it loads, in the game. The test runner
+## turns this off: nothing in a headless run is drawn, and the build is most of
+## what loading a level costs - about 0.7 s of the stations demo's 0.75 s, paid
+## again by every test that loads one. The ground's bed is cut from the rails
+## ([method ground_cuts]), not from what is built here, so nothing but the
+## meshes is lost; [code]track_mesh_test[/code] turns it back on.
+static var build_on_load := true
+
 ## The layout the current meshes were built from.
 var layout: TrackLayout
 ## How long the last build took, in milliseconds.
@@ -63,7 +71,7 @@ func _exit_tree() -> void:
 func _ready() -> void:
 	if Engine.is_editor_hint():
 		rebuild()
-	else:
+	elif build_on_load:
 		# After every rail has snapped and every turnout welded its branch on.
 		rebuild.call_deferred()
 

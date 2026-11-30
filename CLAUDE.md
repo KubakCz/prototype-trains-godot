@@ -43,7 +43,7 @@ godot --headless --path . --check-only --script res://scripts/rails/rail.gd
 
 # Run a scene headlessly (harness scenes, smoke checks).
 godot --headless --path . res://some/scene.tscn --quit-after 2000
-
+# The whole suite, suites in parallel (tests/README.md). Non-zero on failure; keep slow=0.
 # The whole regression suite (tests/README.md). Exits non-zero on failure.
 tests/run.sh
 tests/run.sh driving passage     # only matching suites

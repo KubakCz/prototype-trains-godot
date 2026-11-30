@@ -91,7 +91,7 @@ func test_the_new_presentation_defaults() -> void:
 ## and its rim says it is the one, a turnout opens.
 func test_hover_opens_a_turnout_but_not_a_signal() -> void:
 	if not has_display():
-		skip("no window (run with -Windowed)")
+		skip(NO_WINDOW)
 		return
 	var rig: CameraRig = _scene.get_node("CameraRig")
 	var turnout: Turnout = _single_turnout()
