@@ -15,6 +15,9 @@ func before_all() -> void:
 
 
 func before_each() -> void:
+	# The compound demo has trains and no signals, so to the interlocking it is one
+	# block and every assembly is locked. These tests are about the click.
+	Interlocking.locking_enabled = false
 	await super.before_each()
 	_overlay = demo.get_node("DebugUi/MarkerOverlay")
 	_camera = demo.get_node("CameraRig/Camera3D")
@@ -24,6 +27,11 @@ func before_each() -> void:
 	rig.pitch_degrees = -40.0
 	rig.zoom = 55.0
 	rig._apply()
+
+
+func after_each() -> void:
+	Interlocking.locking_enabled = true
+	await super.after_each()
 
 
 func test_a_click_on_one_members_marker_cycles_the_whole_assembly() -> void:

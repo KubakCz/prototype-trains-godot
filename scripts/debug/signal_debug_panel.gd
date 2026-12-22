@@ -1,6 +1,7 @@
 extends DebugPanel
-## Live readout for every [RailSignal] in the level, plus the switches for the
-## two presentation questions step 3 left open.
+## Live readout for every [RailSignal] in the level, the switches for the two
+## presentation questions step 3 left open, and the interlocking's settings
+## ([Interlocking]) - statics, so they hold across a restart.
 ##
 ## No keys of its own, for the same reason as the turnout panel: clicking a
 ## signal is the player's actual interface, and the readout marks whichever line
@@ -26,22 +27,39 @@ func _panel_title() -> String:
 
 
 func _panel_controls() -> Array[String]:
-	if overlay == null:
-		return []
-	return [
-		_cycle_row("signal widget", overlay.signal_style_label()),
-		_cycle_row("collapse", overlay.signal_collapse_label()),
-	]
+	var rows: Array[String] = []
+	if overlay != null:
+		rows.append(_cycle_row("signal widget", overlay.signal_style_label()))
+		rows.append(_cycle_row("collapse", overlay.signal_collapse_label()))
+	rows.append("locking: %s" % _on_off(Interlocking.locking_enabled))
+	rows.append("auto stop: %s" % _on_off(Interlocking.auto_stop_enabled))
+	rows.append(_cycle_row("put back", Interlocking.PutBack.keys()[Interlocking.put_back]))
+	rows.append(_cycle_row("ctrl", Interlocking.CtrlOverride.keys()[Interlocking.ctrl_override]))
+	return rows
 
 
 func _panel_control_pressed(index: int) -> void:
-	if overlay == null:
-		return
+	# The overlay's two rows come first, and only when there is an overlay.
+	if overlay != null:
+		match index:
+			0:
+				overlay.cycle_signal_style()
+				return
+			1:
+				overlay.cycle_signal_collapse()
+				return
+		index -= 2
 	match index:
 		0:
-			overlay.cycle_signal_style()
+			Interlocking.locking_enabled = not Interlocking.locking_enabled
 		1:
-			overlay.cycle_signal_collapse()
+			Interlocking.auto_stop_enabled = not Interlocking.auto_stop_enabled
+		2:
+			Interlocking.put_back = ((Interlocking.put_back + 1)
+					% Interlocking.PutBack.size()) as Interlocking.PutBack
+		3:
+			Interlocking.ctrl_override = ((Interlocking.ctrl_override + 1)
+					% Interlocking.CtrlOverride.size()) as Interlocking.CtrlOverride
 
 
 func _collect() -> void:
@@ -84,5 +102,6 @@ func _describe(rail_signal: RailSignal, is_hovered: bool) -> String:
 		rail_signal.signal_distance(),
 		"towards end" if rail_signal.governed_direction() > 0 else "towards start",
 	]
+	line += _lock_text(rail_signal)
 	return _with_held(line, _train_held_by(train_group,
 			func(train: Train) -> bool: return train.blocking_signal == rail_signal))

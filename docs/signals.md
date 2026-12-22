@@ -2,8 +2,8 @@
 
 What a signal is, which trains it applies to, and the stopping rule — which is written from the
 nose, and that is the whole subtlety. The floating widget styles that present a signal are in
-[ui.md](ui.md); step 10 will change several of the rules below, and what it inherits is recorded
-in [further_development.md](further_development.md).
+[ui.md](ui.md); what the interlocking adds on top - blocks, locks, automatic replacement - is in
+[blocks.md](blocks.md).
 
 
 A `RailSignal` lives at `distance` along `rail` and shows `DANGER` (red) or `CLEAR` (green).
@@ -16,8 +16,9 @@ a train going the other way never sees it. Stopping both directions takes two si
 which *side* of the track the mast stands on is derived rather than authored — a signal is on
 the right of the trains it governs, so `governs` alone places it.
 
-**A cleared signal stays clear.** No automatic replacement after a train passes: the player is
-the only thing that moves a signal until step 10's interlocking arrives.
+**A cleared signal goes back behind its train.** The interlocking puts it to danger the moment
+a train's leading end passes it, and refuses to clear it into an occupied block; see
+[blocks.md](blocks.md).
 
 **Held, not stopped.** A train meeting a red brakes to a stand `Train.STOP_SHORT` (3 m) short of
 the signal and keeps its throttle open, and goes the instant it clears. A red is the only thing a

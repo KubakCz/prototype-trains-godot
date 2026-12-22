@@ -34,6 +34,8 @@ const SERVICE_BRAKE := 0.6
 ## How far short of a signal at danger or the end of the line a train means to
 ## stop, in metres. Only a train that cannot stop that short uses the rest.
 const STOP_SHORT := 3.0
+## The share of [member max_speed] a train may reach backing up.
+const REVERSE_SPEED_FACTOR := 0.5
 
 ## What to do at a genuine dead end: a rail end with no turnout attached, and so
 ## nowhere to be handed on to. Still a placeholder - real levels will end their
@@ -427,7 +429,7 @@ func _integrate(rate: float, gap: float, driving: bool, delta: float) -> float:
 		else:
 			travel = (was + current_speed) * 0.5 * delta
 	elif driving:
-		var target := max_speed
+		var target := top_speed()
 		if not is_inf(gap):
 			# Never faster than it could still stop from at the service rate - from
 			# where this frame leaves it, or it meets the curve going a little over.
@@ -525,7 +527,7 @@ func roll(speed: float) -> void:
 	if derailed or throttle == 0:
 		return
 	_motion = signi(throttle)
-	current_speed = clampf(speed, 0.0, max_speed)
+	current_speed = clampf(speed, 0.0, top_speed())
 
 
 ## A rolling start that the train can still stop from: [param speed], less if the first
@@ -614,6 +616,27 @@ func nose() -> TrackWalker.Step:
 ## +1 while moving (or about to move) nose-first, -1 while backing.
 func moving_direction() -> int:
 	return _motion
+
+
+## The way the train is going (or about to go) along [member rail]: +1 towards
+## increasing distance. Its leading end is half its length that way.
+func travel_direction() -> int:
+	return _motion * facing
+
+
+## As fast as the train may go the way it is going: [member max_speed] nose first,
+## [constant REVERSE_SPEED_FACTOR] of it backing up.
+func top_speed() -> float:
+	return max_speed * (REVERSE_SPEED_FACTOR if _motion < 0 else 1.0)
+
+
+## The player's reverse: a standing train with its throttle shut sets off backing,
+## anything else has its throttle turned round - braking first if it is moving.
+## Reversing is not turning round; see [member facing].
+func reverse() -> void:
+	if derailed:
+		return
+	throttle = -1 if throttle == 0 else -throttle
 #endregion
 
 
@@ -904,6 +927,10 @@ func focus_point() -> Vector3:
 ## selected train listens, and it decides on the next physics frame - where the
 ## space can be asked - whether the click landed on anything clickable at all.
 func _unhandled_input(event: InputEvent) -> void:
+	if is_selected() and event.is_action_pressed(&"reverse_train") and not event.is_echo():
+		reverse()
+		get_viewport().set_input_as_handled()
+		return
 	var button := event as InputEventMouseButton
 	if button != null and is_selected() and event.is_action_pressed(&"interact"):
 		_pending_click = true

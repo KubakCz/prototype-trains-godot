@@ -147,9 +147,12 @@ always available
   * Turnouts inside a locked block are locked as well
   * UI for signals and turnouts is overlaid with a lock icon
 * Green signal into the block pre-locks it, so there cannot be two trains coming to the block at the same time
-  * At any point, there can be only one green signal into the block. Clicking on another red signal will turn it green, but will turn the original green to red.
+  * At any point, there can be only one green signal into the block. Clicking on another red signal will turn it green, but will turn the original green to red. This currently green signal that will be turned red should be highlighted in the same way as hovering over it.
 * A train cannot be let into a block if it will reach an unconnected turnout (reaching a turnout from a direction that doesn't connect to another rail) - the corresponding signal also shows a lock icon
 * Blocks have visual representation - on mouse hover over signal or turnout UI, its block is highlighted - lines following rails drawn in purplish color
+* The lock can be overriden when holding down ctrl (player feature)
+* Train reverse key is now player feature as well and should be available without debug menu. Reversing trains are slower (50% of forward speed at max)
+* Locking and auto stop signals are on by default, but can be independently runed of on the debug menu.
 
 ## 11. Simple editor
 

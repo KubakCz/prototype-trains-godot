@@ -61,8 +61,7 @@ func accent_color() -> Color:
 
 
 func activate() -> void:
-	if rail_signal.player_operable:
-		rail_signal.toggle_aspect()
+	rail_signal.operate()
 
 
 func is_alive() -> bool:

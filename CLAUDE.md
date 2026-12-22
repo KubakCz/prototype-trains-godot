@@ -44,7 +44,6 @@ godot --headless --path . --check-only --script res://scripts/rails/rail.gd
 # Run a scene headlessly (harness scenes, smoke checks).
 godot --headless --path . res://some/scene.tscn --quit-after 2000
 # The whole suite, suites in parallel (tests/README.md). Non-zero on failure; keep slow=0.
-# The whole regression suite (tests/README.md). Exits non-zero on failure.
 tests/run.sh
 tests/run.sh driving passage     # only matching suites
 tests/run.sh --list
@@ -66,8 +65,9 @@ godot --headless --path . --script res://tools/build_playground.gd
 
 # Same for the bridges-and-tunnels demo, scenes/testing/structures.tscn; see docs/track.md.
 godot --headless --path . --script res://tools/build_structures_demo.gd
-# ... and the stations demo, scenes/testing/stations.tscn; see docs/level_authoring.md.
+# ... and the stations and blocks demos (scenes/testing/stations.tscn, blocks.tscn).
 godot --headless --path . --script res://tools/build_stations_demo.gd
+godot --headless --path . --script res://tools/build_blocks_demo.gd
 ```
 
 On Windows the suite is `tests/run.ps1` (`-List`, `-Color always`, `-Windowed`, `-Window visible`),
@@ -121,8 +121,8 @@ tests/            the suite: framework/, support/ fixtures, *_test.gd
 The class-by-class map, every scene and what it is for, and the core model (rails as `Path3D`,
 why `PathFollow3D` is not used, how a train's direction is held) are in
 [docs/architecture.md](docs/architecture.md). **Read it before a change that adds a class or a
-scene.** Three scenes are **generated** - `scenes/testing/playground.tscn`, `scenes/testing/structures.tscn` and
-`scenes/testing/stations.tscn`: edit their `tools/build_*.gd` and re-run, never the `.tscn`.
+scene.** Four scenes are **generated** - `scenes/testing/playground.tscn`, `scenes/testing/structures.tscn`,
+`scenes/testing/stations.tscn` and `scenes/testing/blocks.tscn`: edit their `tools/build_*.gd` and re-run, never the `.tscn`.
 Every scene is driven by the tests under `tests/`; keep them working.
 
 ## Where things are written down
@@ -138,6 +138,7 @@ section: list a file's headings first (`grep -n '^#' docs/x.md`) and open the pa
 | [docs/compound_turnouts.md](docs/compound_turnouts.md) | assemblies of turnouts worked as one, their positions and single control, routes found by walking, crossings and their occupants |
 | [docs/trains.md](docs/trains.md) | consists and rolling-stock types, acceleration and braking, what a train stops for, overrunning, derailment and collisions, the front marker, selection |
 | [docs/stations.md](docs/stations.md) | interest points, stations and outside connections, routes, the spawner, what a train does at a station and on leaving, liveries, the two ways a route is shown |
+| [docs/blocks.md](docs/blocks.md) | the interlocking: blocks, locks, stealing a green, auto stop, ctrl, the padlock, reversing |
 | [docs/signals.md](docs/signals.md) | which direction a signal governs, the stopping rule written from the nose, `signals_from`, the three widget styles |
 | [docs/game_modes.md](docs/game_modes.md) | the menu, the modes, what scores, the round, pause and result |
 | [docs/ui.md](docs/ui.md) | interface scale, the floating marker layer and its de-cluttering, the debug HUD's panels and keys |
@@ -172,9 +173,9 @@ Breaking any of these looks like it works:
   stop both directions, and the side the mast stands on is derived from `governs`, not authored.
 - **`TrackWalker.walk()` replaces arithmetic on `Train.distance`**, for driving *and* for body
   placement, because plain addition stops at a rail's own ends — exactly what turnouts exist to
-  get past. Step 10's block locking is the same walk with the length turned up.
+  get past. Block locking is the same walk with the length turned up.
 - **Left click is the only way to throw a turnout or change a signal** — the 3D model or the
-  floating widget. There is no keyboard path and there should not be one.
+  floating widget (`operate()`, vetted by the interlocking). No keyboard path, ever.
 
 **Two presentation questions are deliberately still open** and switchable rather than decided;
 the cycle rows in the debug panels are where they live. See the end of [docs/ui.md](docs/ui.md).
@@ -206,10 +207,6 @@ The traps every script can hit. Those that belong to one area are in `.claude/ru
   that came in as `Variant`.
 - Debug controls use physical keycodes, keeping the `InputMap` for gameplay. Throwing a turnout
   is gameplay: the `interact` action (left mouse), which signals and selecting a train reuse.
-- **A class that Train names cannot name Train back.** `OutsideConnection.spawn_pose` returns the
-  facing as a bare `1` / `-1` rather than `Train.ALONG_RAIL`, for the same reason `Rail` holds
-  `Array[Node]`: `Train` names `InterestPoint`, `Station` and `OutsideConnection`, and a cycle of
-  class names between scripts is where the parser starts failing on things that look fine.
 - **`--check-only` cannot resolve autoload names.** Scripts call `GameSession`, not `Session`.
 
 ## Keeping these notes small

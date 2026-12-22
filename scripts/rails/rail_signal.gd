@@ -15,8 +15,8 @@ extends Node3D
 ## - [constant Aspect.DANGER] - a train travelling the governed way stops with
 ##   its nose at the signal and waits with its throttle still open, exactly as it
 ##   waits at points set against it, and rolls on the moment the signal clears.
-## - [constant Aspect.CLEAR] - trains pass. A cleared signal stays clear until
-##   something changes it.
+## - [constant Aspect.CLEAR] - trains pass. The interlocking puts it back to
+##   danger behind the train it let in.
 ##
 ## [TrackWalker] is what enforces this: it treats a signal at danger as the end
 ## of the walk. One rule there is worth knowing here - a signal only stops a
@@ -24,12 +24,10 @@ extends Node3D
 ## danger under a moving train lets that train out rather than stranding it
 ## half-way past.
 ##
-## Seams for later steps. Step 5's braking wants to know how far ahead the signal
-## is, which is [member TrackWalker.Step.travelled] on a walk that ends here.
-## Step 10 drives signals rather than the player: [member aspect]'s setter is the
-## single entry point whoever is changing it, [signal aspect_changed] reports
-## every change, and [member player_operable] is how an interlocking takes a
-## signal off the player.
+## The interlocking ([Interlocking]) decides what a player's click may do, and
+## puts signals back to danger itself; this script never names it. A click goes
+## to [method operate], which hands it to [member player_hook] when one is set.
+## [member aspect]'s setter stays the single entry point whoever changes it.
 
 ## What the signal is showing. [constant DANGER] is first so that a signal left
 ## out of a level file, or freshly added in the editor, is at stop.
@@ -76,6 +74,11 @@ const _MAST_MIN_HEIGHT := 1.0
 ## Emitted whenever the aspect changes, however it was changed.
 signal aspect_changed
 
+## Where a player's click on any signal goes instead of straight to
+## [method toggle_aspect]: [Interlocking] sets it, and checks the click against the
+## blocks. A plain toggle while nothing has set it - a scene run without autoloads.
+static var player_hook: Callable
+
 @export_group("Placement")
 ## The rail this signal stands beside.
 @export var rail: Rail: set = _set_rail
@@ -90,9 +93,14 @@ signal aspect_changed
 
 @export_group("Aspect")
 @export var aspect := Aspect.DANGER: set = _set_aspect
-## Whether clicking the signal in the running game changes it. Turned off for a
-## signal that step 10's interlocking drives on the player's behalf.
+## Whether clicking the signal in the running game changes it at all. The
+## interlocking's locks are on top of this, and ctrl does not get past it.
 @export var player_operable := true
+
+## True while this signal is clear only because the player held ctrl past a lock.
+## The interlocking then leaves it clear over an occupied block; it is cleared the
+## moment the signal goes back to danger, however that happens.
+var lock_override := false
 
 @export_group("Debug Draw")
 ## The stop line across the track and the arrow showing which way the signal
@@ -251,10 +259,12 @@ func _on_rail() -> bool:
 
 #region Player operation
 ## The single entry point for changing what a signal shows, whoever changes it.
-## Step 10's interlocking drives signals through this same setter.
+## [Interlocking] drives signals through this same setter.
 func _set_aspect(value: Aspect) -> void:
 	var changed := aspect != value
 	aspect = value
+	if value == Aspect.DANGER:
+		lock_override = false
 	_refresh_lamps()
 	_refresh_debug_mesh()
 	if changed:
@@ -265,9 +275,18 @@ func toggle_aspect() -> void:
 	aspect = Aspect.DANGER if aspect == Aspect.CLEAR else Aspect.CLEAR
 
 
-func _on_mast_pressed() -> void:
-	if player_operable:
+## The player's click, from the mast or from the floating widget.
+func operate() -> void:
+	if not player_operable:
+		return
+	if player_hook.is_valid():
+		player_hook.call(self)
+	else:
 		toggle_aspect()
+
+
+func _on_mast_pressed() -> void:
+	operate()
 
 
 ## True while the mouse is over the 3D mast. Same as [method Turnout.is_pointer_over]:

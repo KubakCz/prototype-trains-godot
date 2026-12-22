@@ -207,7 +207,7 @@ Four things that are not like Python or TypeScript:
   a coroutine are written the same way here.
 
 Shared fixtures live in `tests/support/` and are not collected as suites, because they do not
-end in `_test.gd`. There are five (the last, `StationsDemoCase`, is described after the others, and a shared check after it): [`TurnoutDemoCase`](support/turnout_demo_case.gd) builds a
+end in `_test.gd`. There are six (`StationsDemoCase` and `BlocksDemoCase` are described after the others, and a shared check after them): [`TurnoutDemoCase`](support/turnout_demo_case.gd) builds a
 fresh copy of the turnout demo for every test and exposes its rails, turnouts and the shuttle
 (and frees the parked `LoopShunter`, which is in the way of everything the shuttle does);
 [`SignalDemoCase`](support/signal_demo_case.gd) does the same for the signal demo and exposes
@@ -228,6 +228,14 @@ and `nose_on()` says where a train's nose is on a given rail. Two traps it exist
 the level frees itself, so a lambda must not capture it (ask by instance id - the error is only
 a message and the test still passes), and a test that frees `demo` itself relies on
 `_release_owned` skipping what is already gone.
+
+[`BlocksDemoCase`](support/blocks_demo_case.gd) does it for the block-locking demo, with the four
+trains stopped and turned towards their nearest buffer stop, out of every signal's approach, and
+every signal at danger. It puts the `Interlocking` settings back to their defaults and lets go
+of ctrl (`override_lock`) before and after every test, because they are statics and outlive the
+scene: any other suite that changes them has to do the same. `sig()` finds a signal by name,
+`at_x()` turns an x into a main's rail distance, `park()` puts a train down standing and
+`place_nose()` puts its nose a given distance short of a point, rolling or not.
 
 [`JunctionProtection`](support/junction_protection.gd) is not a fixture but the two rules levels
 are checked against: `ways_in()` lists every way into every junction; `check()` asserts each meets

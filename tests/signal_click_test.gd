@@ -20,6 +20,11 @@ func before_all() -> void:
 
 
 func before_each() -> void:
+	# Section's block runs to the end of the main line, where a train stands, so to
+	# the interlocking it is occupied and a plain click is refused. These tests are
+	# about the click itself; the locks through the input path are in
+	# block_click_test.gd.
+	Interlocking.locking_enabled = false
 	await super.before_each()
 	_overlay = demo.get_node("DebugUi/MarkerOverlay")
 	_camera = demo.get_node("CameraRig/Camera3D")
@@ -32,6 +37,12 @@ func before_each() -> void:
 	# Section stands on its own out past the turnout, so nothing else can be
 	# under the cursor when its mast or its widget is clicked.
 	_overlay.signal_collapse = MarkerOverlay.Collapse.WHEN_CROWDED
+
+
+## The interlocking's settings are statics and outlive the scene.
+func after_each() -> void:
+	Interlocking.locking_enabled = true
+	await super.after_each()
 
 
 func test_a_click_on_the_mast_changes_the_aspect() -> void:

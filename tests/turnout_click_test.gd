@@ -18,6 +18,10 @@ func before_all() -> void:
 
 
 func before_each() -> void:
+	# The turnout demo has trains and no signals, so to the interlocking it is one
+	# block and every turnout is locked. These tests are about the click itself;
+	# the locks through the input path are in block_click_test.gd.
+	Interlocking.locking_enabled = false
 	await super.before_each()
 	_overlay = demo.get_node("DebugUi/MarkerOverlay")
 	_camera = demo.get_node("CameraRig/Camera3D")
@@ -27,6 +31,12 @@ func before_each() -> void:
 	rig.pitch_degrees = -30.0
 	rig.zoom = 40.0
 	rig._apply()
+
+
+## The interlocking's settings are statics and outlive the scene.
+func after_each() -> void:
+	Interlocking.locking_enabled = true
+	await super.after_each()
 
 
 func test_a_click_on_the_marker_throws_the_points() -> void:

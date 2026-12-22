@@ -14,6 +14,7 @@ const _SCENES: Array[String] = [
 	"res://scenes/testing/trains.tscn",
 	"res://scenes/testing/structures.tscn",
 	"res://scenes/testing/stations.tscn",
+	"res://scenes/testing/blocks.tscn",
 	"res://scenes/levels/desert.tscn",
 ]
 

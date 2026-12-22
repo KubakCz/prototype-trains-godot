@@ -73,8 +73,7 @@ func accent_color() -> Color:
 
 
 func activate() -> void:
-	if compound.player_operable:
-		compound.cycle()
+	compound.operate()
 
 
 func is_alive() -> bool:

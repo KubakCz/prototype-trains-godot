@@ -118,7 +118,7 @@ func _describe_compound(compound: CompoundTurnout, is_hovered: bool) -> String:
 		compound.position_label(compound.compound_position),
 		compound.compound_position + 1,
 		compound.position_count(),
-	]
+	] + _lock_text(compound)
 
 
 func _describe_crossing(crossing: Crossing) -> String:
@@ -154,5 +154,7 @@ func _describe(turnout: Turnout, is_hovered: bool) -> String:
 		turnout.branch_rail.name,
 		Turnout.RailEnd.keys()[turnout.branch_end],
 	]
+	if turnout.assembly == null:
+		line += _lock_text(turnout)
 	return _with_held(line, _train_held_by(train_group,
 			func(train: Train) -> bool: return train.blocking_turnout == turnout))

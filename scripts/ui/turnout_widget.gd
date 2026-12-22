@@ -29,8 +29,7 @@ func accent_color() -> Color:
 
 
 func activate() -> void:
-	if turnout.player_operable:
-		turnout.throw_points()
+	turnout.operate()
 
 
 func is_alive() -> bool:

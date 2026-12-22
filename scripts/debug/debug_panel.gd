@@ -102,6 +102,20 @@ static func _on_off(value: bool) -> String:
 	return "on" if value else "off"
 
 
+## "  locked OCCUPIED" when the interlocking refuses a plain click on
+## [param subject], plus "(ctrl)" on a signal cleared past a lock; else nothing.
+static func _lock_text(subject: Node) -> String:
+	var text := ""
+	if Interlocking.instance != null:
+		var lock := Interlocking.instance.lock_of(subject)
+		if lock != Interlocking.Lock.NONE:
+			text = "  locked %s" % Interlocking.lock_name(lock)
+	var rail_signal := subject as RailSignal
+	if rail_signal != null and rail_signal.lock_override:
+		text += "  (ctrl)"
+	return text
+
+
 ## A row that steps through a presentation question's answers.
 static func _cycle_row(label: String, value: String) -> String:
 	return "%s: %s   ▸" % [label, value]

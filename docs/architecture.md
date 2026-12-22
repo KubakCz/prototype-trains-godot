@@ -9,6 +9,7 @@ scripts/rails/compound_turnout.gd CompoundTurnout : Node3D — turnouts worked a
 scripts/rails/crossing.gd         Crossing    : Node3D   — two rails crossing, no way between them
 scripts/rails/rail_signal.gd      RailSignal  : Node3D   — a one-directional stop signal
 scripts/rails/track_walker.gd     TrackWalker : RefCounted — arc length across the network
+scripts/rails/interlocking.gd     Interlocking : Node    — blocks, locks, automatic replacement; the `Locking` autoload (docs/blocks.md)
 scripts/rails/surface_snapper.gd  SurfaceSnapper        — ground raycasts
 scripts/rails/trackside_model.gd TracksideModel : RefCounted — a turnout's marker / a signal's mast: ground-standing root, post, click target
 scripts/rails/track_overlay.gd    TrackOverlay : RefCounted — the green/red route bands turnouts and assemblies draw on the track
@@ -74,6 +75,7 @@ tests/*_test.gd                                  — the suites themselves
 
 tools/build_playground.gd                        : SceneTree — writes scenes/testing/playground.tscn + its heightmap
 tools/build_structures_demo.gd                   : SceneTree — writes scenes/testing/structures.tscn + its heightmap
+tools/build_blocks_demo.gd                       : SceneTree — writes scenes/testing/blocks.tscn
 ```
 
 Scenes: `scenes/main_menu.tscn` is the project's main scene, the menu ([game_modes.md](game_modes.md)).
@@ -94,7 +96,10 @@ in front of a train, a crossover to throw under one and a stalled train to run i
 per bridge style, each over a short, a middling and a long gully and through a ridge, a train
 shuttling on each), `scenes/testing/stations.tscn` (**generated** by `tools/build_stations_demo.gd`: a two-way double
 main line between two gates, a three-track station with crossovers, a halt, a mine branch, a
-factory siding, every signal red, and a spawner - see [docs/level_authoring.md](level_authoring.md)) and
+factory siding, every signal red, and a spawner - see [docs/level_authoring.md](level_authoring.md)),
+`scenes/testing/blocks.tscn` (**generated** by `tools/build_blocks_demo.gd`: two tracks with a
+scissors, a siding whose exit faces points set against it, a lone one-way signal and a diagonal
+over two diamonds, four trains held at reds - every block-locking case, see [docs/blocks.md](blocks.md)) and
 `scenes/levels/desert.tscn` (a whole
 level rebuilt from a reference - a balloon loop round a lake with a scissors crossover, a wye, a
 tunnel under a ridge and a bridge over a gully, sixteen signals, four gates, five stations and a

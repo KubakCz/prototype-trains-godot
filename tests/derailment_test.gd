@@ -9,6 +9,12 @@ extends TrainDemoCase
 const _UPRIGHT_TOLERANCE := 1.0
 
 
+## The interlocking's settings are statics and outlive the scene.
+func after_each() -> void:
+	Interlocking.locking_enabled = true
+	await super.after_each()
+
+
 func test_points_thrown_under_a_train_derail_it() -> void:
 	var points := north_points.points_distance()
 	place_nose(express, north_line, points, 20.0, 10.0)
@@ -76,6 +82,10 @@ func test_the_end_of_the_line_found_in_time_stops_it() -> void:
 
 
 func test_two_trains_that_touch_both_derail() -> void:
+	# The stalled train is in the signal's block, so with locking on the interlocking
+	# puts the signal back at once and the freight is held - which is the point of
+	# it. This test is about the collision; after_each turns locking back on.
+	Interlocking.locking_enabled = false
 	south_stop.aspect = RailSignal.Aspect.CLEAR
 	var stalled_nose := stalled.nose().distance
 	place_nose(empty_freight, south_line, stalled_nose, 30.0, 8.0)

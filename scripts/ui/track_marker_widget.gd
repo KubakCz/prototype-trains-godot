@@ -34,6 +34,10 @@ const _COLOR_RIM := Color(0.0, 0.0, 0.0, 0.8)
 const _COLOR_RIM_HOVER := Color(1.0, 1.0, 1.0)
 const _RIM_WIDTH := 1.5
 const _RIM_WIDTH_HOVER := 2.5
+## The padlock on a widget the interlocking has locked.
+const _COLOR_LOCK := Color(1.0, 0.82, 0.25)
+const _COLOR_LOCK_RIM := Color(0.0, 0.0, 0.0, 0.85)
+const _LOCK_SIZE := 10.0
 
 var camera: Camera3D
 ## A dot with a leader line instead of the full widget. Set by the overlay, which
@@ -46,6 +50,12 @@ var suppressed := false
 var anchor_screen := Vector2.ZERO
 ## Metres from the camera to the anchor, which is what the collapse rules read.
 var camera_distance := 0.0
+
+## Shows a padlock: a plain click on this widget would be refused ([Interlocking]).
+var locked := false: set = _set_locked
+## Drawn as if hovered without being: the green a click on the hovered red signal
+## would put back. Both set by the overlay every frame.
+var marked := false: set = _set_marked
 
 var _hovered := false
 
@@ -202,15 +212,33 @@ func _project_anchor() -> bool:
 
 #region Drawing helpers
 func _rim_color() -> Color:
-	return _COLOR_RIM_HOVER if _hovered else _COLOR_RIM
+	return _COLOR_RIM_HOVER if _looks_hovered() else _COLOR_RIM
 
 
 func _rim_width() -> float:
-	return _RIM_WIDTH_HOVER if _hovered else _RIM_WIDTH
+	return _RIM_WIDTH_HOVER if _looks_hovered() else _RIM_WIDTH
 
 
 func _background_color() -> Color:
-	return _COLOR_BACKGROUND.lightened(0.3) if _hovered else _COLOR_BACKGROUND
+	return _COLOR_BACKGROUND.lightened(0.3) if _looks_hovered() else _COLOR_BACKGROUND
+
+
+func _looks_hovered() -> bool:
+	return _hovered or marked
+
+
+## A small padlock: on the top right corner of an open widget, over the middle of
+## a collapsed one, where it covers most of the dot and still reads at 12 px.
+func _draw_lock() -> void:
+	var centre := (size * 0.5 if collapsed
+			else Vector2(size.x - _LOCK_SIZE * 0.55, _LOCK_SIZE * 0.6))
+	var body := Rect2(centre + Vector2(-_LOCK_SIZE * 0.5, -_LOCK_SIZE * 0.1),
+			Vector2(_LOCK_SIZE, _LOCK_SIZE * 0.7))
+	var shackle := Vector2(centre.x, body.position.y)
+	draw_arc(shackle, _LOCK_SIZE * 0.3, PI, TAU, 10, _COLOR_LOCK_RIM, 4.0, true)
+	draw_arc(shackle, _LOCK_SIZE * 0.3, PI, TAU, 10, _COLOR_LOCK, 2.0, true)
+	draw_rect(body.grow(1.0), _COLOR_LOCK_RIM)
+	draw_rect(body, _COLOR_LOCK)
 
 
 func _text_width(text: String) -> float:
@@ -248,9 +276,11 @@ func _draw() -> void:
 	var accent := accent_color()
 	if collapsed:
 		_draw_collapsed(accent)
-		return
-	_draw_frame(accent)
-	_draw_expanded(accent)
+	else:
+		_draw_frame(accent)
+		_draw_expanded(accent)
+	if locked:
+		_draw_lock()
 
 
 func _set_collapsed(value: bool) -> void:
@@ -258,6 +288,20 @@ func _set_collapsed(value: bool) -> void:
 		return
 	collapsed = value
 	_restyle()
+
+
+func _set_locked(value: bool) -> void:
+	if locked == value:
+		return
+	locked = value
+	queue_redraw()
+
+
+func _set_marked(value: bool) -> void:
+	if marked == value:
+		return
+	marked = value
+	queue_redraw()
 
 
 func _on_hover(entered: bool) -> void:

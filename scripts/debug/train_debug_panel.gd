@@ -37,8 +37,6 @@ func _panel_key(keycode: Key) -> bool:
 	if train == null or train.derailed:
 		return false
 	match keycode:
-		KEY_R:
-			train.throttle = -1 if train.throttle == 0 else -train.throttle
 		KEY_F:
 			# Turning a moving train round would flip it under itself.
 			if train.current_speed == 0.0:
@@ -78,8 +76,8 @@ func _panel_lines() -> Array[String]:
 	var lines: Array[String] = [
 		"click a train to select it" if Train.selected_train() == null
 				else "selected: %s" % Train.selected_train().name,
-		"[ R ] reverse   [ F ] turn round (standing)   [ E ] end behaviour",
-		"[ + ] [ - ] wagon   [ L ] load   (Space and Backspace are the player's)",
+		"[ F ] turn round (standing)   [ E ] end behaviour",
+		"[ + ] [ - ] wagon   [ L ] load   (Space, R and Backspace are the player's)",
 		"",
 	]
 	for train in _trains:

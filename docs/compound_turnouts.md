@@ -67,9 +67,9 @@ a real double slip with a lever at each end behaves; pairs won and the other was
 knowing if it ever comes back: worked that way, a train on a closed entry is held *inside* the
 slip rather than at its edge. Every entry is a facing move at the first set of points, and a
 facing move is never refused, so the train rolls in and waits at the far points over part of the
-diamond, until step 10's signals keep it out.
+diamond - which a signal in front of the slip now keeps it from doing.
 
-**Someone else may throw a member.** A test, a level script, step 10's interlocking. The assembly
+**Someone else may throw a member.** A test, a level script, a ctrl-click. The assembly
 does not fight it: it listens to its members' `position_changed`, looks the combination up in its
 positions, and reads `MIXED` (-1) when none matches. The next click goes to the first position.
 `position_changed` on the assembly fires once per change of the assembly, however many members
@@ -141,7 +141,7 @@ it is the player's to change.
 
 **A double crossover's middle is a separate `Crossing`**, authored beside the assembly
 (`ScissorsMiddle` in the demo) rather than owned by it. The assembly does not need it, and block
-locking (step 10), which does, wants every crossing, not just the ones inside an assembly. The
+locking ([blocks.md](blocks.md)), which does, wants every crossing, not just the ones inside an assembly. The
 generated track needs no `Crossing` at all: it finds where rails cross by intersecting them
 ([track.md](track.md)).
 

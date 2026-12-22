@@ -110,6 +110,11 @@ signal position_changed
 ## any of them cycles the whole assembly.
 signal clicked
 
+## Where a player's click on any turnout or assembly goes instead of straight to
+## the points: [Interlocking] sets it, and refuses points it has locked. Shared with
+## [CompoundTurnout], which takes the same hook. Unset, a click just throws.
+static var player_hook: Callable
+
 @export_group("Main Rail")
 ## The rail that runs straight through the points.
 @export var main_rail: Rail: set = _set_main_rail
@@ -428,10 +433,20 @@ func throw_points() -> void:
 			else Position.REVERSE)
 
 
+## The player's click, from the marker or from the floating widget. Goes through
+## [member player_hook] - the interlocking's locks - when one is set.
+func operate() -> void:
+	if not player_operable:
+		return
+	if player_hook.is_valid():
+		player_hook.call(self)
+	else:
+		throw_points()
+
+
 func _on_marker_pressed() -> void:
 	clicked.emit()
-	if player_operable:
-		throw_points()
+	operate()
 
 
 ## True while the mouse is over the 3D marker. The floating widget answers for

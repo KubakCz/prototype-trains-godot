@@ -101,9 +101,11 @@ its own, it is not in any `.tscn` and needs no place in `DebugUi`'s child order.
 every debug key - shows and hides it. While it is hidden **its panels' keys do nothing**: a
 hidden HUD that still turned the selected train round would be debug the player trips over. The
 player's keys are not the HUD's and always work: the camera's (WASD or the arrows to pan,
-**Shift** held to pan three times as fast), `[Space]` for the selected train's stop / go / let go
-and `[Backspace]` to restart the level (in the same mode), because a wreck is permanent. All of those live on
-`CameraRig`. `[Esc]` pauses, and lives on `RoundUi` ([game_modes.md](game_modes.md)).
+**Shift** held to pan three times as fast), `[Space]` for the selected train's stop / go / let go,
+`[R]` to reverse it (on the train itself, an `InputMap` action), **Ctrl** held to click past a
+lock ([blocks.md](blocks.md)) and `[Backspace]` to restart the level (in the same mode), because a wreck is permanent. The camera
+keys, Space and Backspace live on `CameraRig`; R on the selected train, and Ctrl is read by the
+interlocking when a click arrives. `[Esc]` pauses, and lives on `RoundUi` ([game_modes.md](game_modes.md)).
 A scene can start with it open (`DebugColumn.shown`); none does.
 
 The debug panels are sections of one top-left column (`DebugUi/Panels`, a `DebugColumn`)
@@ -130,13 +132,17 @@ indented under it, then each crossing with the trains standing over it.
 **The turnout and signal sections own no keys at all.** They used to: `[T]`/`[G]` selected a
 turnout and threw it, `[N]`/`[C]` did the same for a signal. Clicking one is the player's actual
 interface, so the keyboard path was a second way in that had to keep working and that nobody
-used. What is left in those two sections is a readout and its cycle rows.
+used. What is left in those two sections is a readout and its cycle rows. Since step 10 each
+line also says when the thing is locked and why, and the signal section has four more rows:
+**locking** and **auto stop** (on / off), **put back** and **ctrl** (cycled) - the
+interlocking's settings, statics that hold across a restart ([blocks.md](blocks.md)). The
+overlay's two rows stay first.
 
 **The train section's keys act on the selected train** — the one last clicked, lighter blue on
-the track ([trains.md](trains.md)); clicking replaced `[Tab]` in step 5. `[R]` reverses,
+the track ([trains.md](trains.md)); clicking replaced `[Tab]` in step 5.
 `[F]` turns it round (standing only), `[E]` cycles the dead-end behaviour, `[+]`/`[-]` couple
 and uncouple a wagon, `[L]` loads or unloads it. `[Space]` and `[Backspace]` used to be here and
-are the player's now (above). Driving a train by hand stays debug: in the game the player only
+(and, since step 10, `[R]`) are the player's now (above). Driving a train by hand stays debug: in the game the player only
 ever drives trains through signals and points. Its two rows toggle the selected
 train's stopping strip and every car's collision box.
 

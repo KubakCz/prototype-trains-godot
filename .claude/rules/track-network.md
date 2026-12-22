@@ -55,3 +55,14 @@ Traps in the track network and what drives on it. Found the hard way; keep new o
   later (`_spawn_initial.call_deferred()`), because the rails have to have settled first. Anything
   that looked at the `trains` group at start - the train panel's "No trains" warning did, and the
   level tests forbid warnings - has to check for a spawner too.
+- **A class that Train names cannot name Train back.** `OutsideConnection.spawn_pose` returns the
+  facing as a bare `1` / `-1` rather than `Train.ALONG_RAIL`, for the same reason `Rail` holds
+  `Array[Node]`: `Train` names `InterestPoint`, `Station` and `OutsideConnection`, and a cycle of
+  class names between scripts is where the parser starts failing on things that look fine.
+- **Setting `aspect` directly skips the interlocking's checks, but not its replacement.** Code
+  that clears a signal (a test, a level script) is not vetted - only `operate()` is - yet the
+  `Locking` autoload's physics frame still puts a green back once a train is in its block or its
+  nose passes it. A test that clears a signal and expects it to *stay* clear behind a train has
+  to turn `Interlocking.auto_stop_enabled` / `locking_enabled` off, and put them back after: they
+  are statics and outlive the test. And `Interlocking` names `RailSignal`, `Turnout` and `Train`,
+  so none of them may name it back - clicks reach it through the static `player_hook` Callables.

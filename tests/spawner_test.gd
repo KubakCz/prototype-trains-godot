@@ -429,13 +429,15 @@ func test_a_train_that_missed_a_station_still_leaves_but_incomplete() -> void:
 
 
 func test_the_spawner_counts_what_leaves() -> void:
-	clear_all()
 	var route: TrainRoute = spawner.get_node("Express")
 	var left := []
 	spawner.train_left.connect(func(_t: Train, done: bool) -> void: left.append(done))
+	# Put down first and the line cleared after: the spawner keeps out of the block
+	# of any green ([Interlocking]), and with every signal green that is everywhere.
 	var train := spawner.spawn_at(route, west_gate, west_gate.tracks()[0], express_type)
 	if not assert_not_null(train, "an express is spawned"):
 		return
+	clear_all()
 	var train_id := train.get_instance_id()
 	await drive_until(_gone.bind(train_id), 12000)
 	assert_eq(left, [true], "it left having visited the station and gone out by the east gate")

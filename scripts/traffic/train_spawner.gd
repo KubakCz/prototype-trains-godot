@@ -222,7 +222,8 @@ func _facing_towards(route: TrainRoute, rail: Rail, distance: float) -> int:
 ## Whether a train of [param length] metres centred at [param distance] on
 ## [param rail], nose towards [param facing], would be put into an empty sector: no
 ## train from [constant CLEAR_BEHIND] behind its tail up to the first signal ahead of
-## its nose, the points as they are set now.
+## its nose, the points as they are set now - and no signal at clear whose block
+## that sector overlaps, which is a train on its way in ([Interlocking]).
 func is_clear(rail: Rail, distance: float, facing: int, length: float) -> bool:
 	var half := length * 0.5
 	var mine: Array[TrackWalker.Span] = []
@@ -236,6 +237,14 @@ func is_clear(rail: Rail, distance: float, facing: int, length: float) -> bool:
 			for span in mine:
 				if span.overlaps(theirs):
 					return false
+	# Nor into a block a green has promised to a train already on its way.
+	var locking := Interlocking.instance
+	if locking != null and Interlocking.locking_enabled:
+		for node in get_tree().get_nodes_in_group(Interlocking.SIGNAL_GROUP):
+			var rail_signal := node as RailSignal
+			if (rail_signal != null and rail_signal.is_clear()
+					and locking.signal_block(rail_signal).overlaps(mine)):
+				return false
 	return true
 
 

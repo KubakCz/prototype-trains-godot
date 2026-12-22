@@ -340,9 +340,19 @@ func _member_at(rail: Rail, at: float) -> Turnout:
 
 
 #region Player operation
-func _on_member_clicked() -> void:
-	if player_operable:
+## The player's click, on the widget or on any member's marker. Goes through
+## [member Turnout.player_hook] - the interlocking's locks - when one is set.
+func operate() -> void:
+	if not player_operable:
+		return
+	if Turnout.player_hook.is_valid():
+		Turnout.player_hook.call(self)
+	else:
 		cycle()
+
+
+func _on_member_clicked() -> void:
+	operate()
 
 
 func _on_member_moved() -> void:

@@ -64,6 +64,12 @@ const _MAX_PUSHES := 24
 ## collapse, so a round can legitimately make no progress.
 const _MAX_COLLAPSE_ROUNDS := 6
 
+## The block highlight: a purple ribbon a little wider than the track, lifted clear
+## of the turnouts' own route bands.
+const BLOCK_COLOR := Color(0.62, 0.3, 0.95)
+const BLOCK_LIFT := 0.8
+const BLOCK_HALF_WIDTH := 1.1
+
 @export var camera: Camera3D
 ## Turnouts in this group get a widget.
 @export var turnout_group: StringName = &"turnouts"
@@ -102,6 +108,8 @@ const _MAX_COLLAPSE_ROUNDS := 6
 ## [InterestPoint]. Subjects are re-read every frame, since a level may add or remove
 ## them, but their widgets are kept.
 var _widgets: Dictionary[Node, TrackMarkerWidget] = {}
+## The block under the pointer, drawn along the rails ([Interlocking]).
+var _highlight: MeshInstance3D
 
 
 func _ready() -> void:
@@ -114,6 +122,7 @@ func _ready() -> void:
 func _process(_delta: float) -> void:
 	_sync_widgets()
 	_apply_styles()
+	_apply_interlocking()
 	_layout()
 
 
@@ -195,6 +204,21 @@ func hovered_subject() -> Node:
 	return null
 
 
+## The subject the pointer is over, on its widget or on its 3D model, or null.
+## A member's marker answers for its assembly, which is what a click on it cycles.
+func pointed_subject() -> Node:
+	var subject := hovered_subject()
+	if subject != null:
+		return subject
+	for candidate in _widgets:
+		if candidate is InterestPoint or not candidate.has_method(&"is_pointer_over"):
+			continue
+		var over: bool = candidate.call(&"is_pointer_over")
+		if over:
+			return candidate
+	return null
+
+
 ## Every widget the overlay currently owns, laid out or not.
 func widgets() -> Array[TrackMarkerWidget]:
 	var found: Array[TrackMarkerWidget] = []
@@ -250,6 +274,67 @@ func _make_widget(subject: Node) -> TrackMarkerWidget:
 	widget.camera = camera
 	add_child(widget)
 	return widget
+
+
+## Pushes the interlocking's state onto the widgets - the padlock on whatever a click
+## would be refused on, and the hover look on the green that clearing the signal
+## under the pointer would put back - and draws the pointed-at block.
+func _apply_interlocking() -> void:
+	var locking := Interlocking.instance
+	var pointed := pointed_subject()
+	var marked: Array[RailSignal] = []
+	var pointed_signal := pointed as RailSignal
+	if locking != null and pointed_signal != null:
+		marked = locking.would_put_back(pointed_signal, Input.is_action_pressed(&"override_lock"))
+	for subject in _widgets:
+		var widget := _widgets[subject]
+		widget.locked = (locking != null and not subject is InterestPoint
+				and locking.lock_of(subject) != Interlocking.Lock.NONE)
+		widget.marked = subject is RailSignal and (subject as RailSignal) in marked
+	_draw_block(locking, pointed)
+
+
+## The purple lines along the block of [param subject]; nothing when it is null.
+func _draw_block(locking: Interlocking, subject: Node) -> void:
+	if camera == null:
+		return
+	if subject == null or locking == null or subject is InterestPoint:
+		if _highlight != null:
+			_highlight.visible = false
+		return
+	_highlight = DebugLines.ensure_instance(camera, _highlight, "BlockHighlight", true)
+	_highlight.visible = true
+	_highlight.global_transform = Transform3D.IDENTITY
+	var mesh := _highlight.mesh as ImmediateMesh
+	if mesh == null:
+		mesh = ImmediateMesh.new()
+		_highlight.mesh = mesh
+	mesh.clear_surfaces()
+	var spans := locking.highlight_spans(subject)
+	if spans.is_empty():
+		return
+	# A solid ribbon rather than lines: a one-pixel band vanishes at any useful zoom.
+	mesh.surface_begin(Mesh.PRIMITIVE_TRIANGLES, DebugLines.material(true))
+	for span in spans:
+		var count := TrackOverlay.sample_count(absf(span.to - span.from))
+		var previous_left := Vector3.ZERO
+		var previous_right := Vector3.ZERO
+		for i in count + 1:
+			var at := lerpf(span.from, span.to, float(i) / count)
+			var centre := span.rail.sample_position(at) + Vector3.UP * BLOCK_LIFT
+			var side := span.rail.sample_transform(at).basis.x * BLOCK_HALF_WIDTH
+			var left := centre - side
+			var right := centre + side
+			if i > 0:
+				# Both windings: the line material culls back faces.
+				for corner: Vector3 in [previous_left, previous_right, right,
+						previous_left, right, left, previous_left, right, previous_right,
+						previous_left, left, right]:
+					mesh.surface_set_color(BLOCK_COLOR)
+					mesh.surface_add_vertex(corner)
+			previous_left = left
+			previous_right = right
+	mesh.surface_end()
 
 
 ## Pushes the current presentation onto every widget, and onto the turnouts
@@ -344,7 +429,7 @@ func _apply_collapse(widget: TrackMarkerWidget) -> void:
 	# What the mouse is on is readable - except under the one rule that says a
 	# widget is never more than its point.
 	var hover_opens := rule != Collapse.ALWAYS
-	if widget.collapsible() and not (hover_opens and widget.is_pointer_over()):
+	if widget.collapsible() and not (hover_opens and (widget.is_pointer_over() or widget.marked)):
 		match rule:
 			Collapse.WHEN_FAR:
 				collapse = widget.camera_distance > collapse_distance

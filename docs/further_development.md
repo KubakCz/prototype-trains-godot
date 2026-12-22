@@ -9,68 +9,28 @@ This is the implementers' side of the plan. **The plan itself is
 edit it.** When a step is finished, its notes for the future go here instead, under the heading
 of the step they are aimed at.
 
-## Step 10 — Block locking
+## Later — route locking and route-based control
 
-Mostly `TrackWalker.walk()` with the length turned up: walk ahead from a train and collect the
-rails, turnouts and signals it will reach. Every walk now records what it covered in
-`Step.spans`, one `Span` per rail, and `Train.occupied_spans()` is the same for the stretch of
-track a train's body stands on — which is block occupancy's input. `Turnout` already reports
-refusal, which is the "train cannot be let into a block if it will reach an unconnected turnout"
-rule.
+Step 10 is built ([blocks.md](blocks.md)); what it leaves:
 
-**The playground is signalled for it.** Every way into every junction on `scenes/testing/playground.tscn` has a
-signal, both directions on every track, and `main_scene_test.gd` checks that walking out from any
-junction along any leg meets that signal before anything else. So the signals already bound the
-blocks, and the junctions between them are what the blocks have to lock. The two diamonds on the
-freight line are 5 m apart and protected as one, which is the "crossings join blocks" rule below
-in miniature.
-
-**Crossings join blocks.** The plan's rule implies it (trains that can collide share a block): two trains on the two rails of a
-`Crossing` can meet, so both rails are one block there, even though no train can pass between
-them. Every crossing is an attachment on both of its rails. It already reports its occupants, but
-only for the crossing *point*: a train whose body ends a metre short is not "on" it, though it is
-fouling it in any real sense. A fouling length either side belongs in the block logic, not here.
-
-**Compound assemblies lock as one.** `CompoundTurnout.player_operable` is the switch — a click on
-the widget or on any member marker goes through it — so locking an assembly's points under a
-train is one flag, not four. Its members are already non-operable.
-
-**Spawning already waits for a sector, not yet for a block.** `TrainSpawner.is_clear` wants no
-train from 15 m behind the new one up to the first signal ahead of it (`sector_ahead`, a walk with
-`any_aspect`) - the entry signal at a connection, the exit signal at a station. Past that signal
-trains still do not look for each other, so a train let in and held at the next red with another
-running up behind it is a collision waiting to happen. With blocks, the sector *is* the block
-behind the entry signal and the spawner is the obvious caller of "is this block locked";
-`sector_ahead` is where that question goes.
-
-Still missing: automatic replacement (a cleared signal currently stays clear forever), locking a
-signal to danger while its block is occupied, and locking points under an occupying train.
-
-The seams are in place — `RailSignal.aspect`'s setter is the single entry point whoever is
-changing it, `aspect_changed` reports every change, and `player_operable = false` takes a signal
-off the player without the player noticing a different code path. Putting a signal back to danger
-under a moving train is *deliberately* allowed and harmless: the train whose nose is past it
-keeps going, the next one up is held.
-
-**Since step 5, putting a signal back in front of a train is not harmless.** A train brakes for a
-red from its own stopping distance out ([trains.md](trains.md)): put back inside that distance it
-brakes harder, and put back too late even for full brakes it overruns the signal and waits,
-tripped, for the player. So automatic replacement must only ever put a signal back *behind* a
-train - once its nose is past, which is the moment the nose rule stops it applying - and
-clearing a route should leave a signal clear while anything is inside its stopping distance.
-`Train.stopping_distance()` and `obstruction_gap` are the numbers; a tripped train
-(`Train.tripped`) is one that is somewhere it was not let into.
-
-**Points thrown under a train derail it**, so locking points under an occupying train is not a
-nicety: it is what stops the player wrecking one. A train also derails running into points set
-against it - it never brakes for them, only for signals - which is the same lock seen from in
-front: points on an approaching train's route want locking until a red protects them.
-
-**Collisions now happen.** Any part of one train touching any part of another derails both, and
-trains do not see each other: nothing brakes for a train ahead. Keeping two trains out of one
-block is the only thing that prevents it - the README's "prevents two trains entering the same
-block". `Train.derailment(reason)` fires for every derailment, which is the hook for a level's
-"train collision" fail condition.
+- **Route locking (README, mid game) is pre-locking chained.** Clearing a route through several
+  signals is `Interlocking.request_signal` on each, in order, with each green's block already
+  locking the points inside it. What does not exist is a route as a thing: nothing remembers that
+  three greens belong together, so nothing releases them together.
+- **Points lock through a green's block and a train's reach, nothing else.** There is no
+  separate per-turnout approach timer: points ahead of a train held at a red, beyond that red,
+  stay free.
+- **Fouling at turnouts is not modelled**, only at crossings (`FOULING_WIDTH`). A train standing
+  on a diverging leg just past the frog fouls the through route; levels avoid it by putting the
+  leg's signal clear of the frog, as the playground and the blocks demo do. A real clearance point would add a span
+  to the turnout's legs the way `_fouling` adds one for a diamond.
+- **The interlocking recomputes every block every physics frame** (and on every points move).
+  Cheap at today's sizes - a walk per signal - and the first thing to cache properly if a level
+  ever has hundreds of signals.
+- **A wreck locks its block until the restart.** A "clear the wreck" action would only have to
+  free the train.
+- **`Train.derailment`** is still the hook for a collision fail condition; with locking on, the
+  only ways to a collision are ctrl, a late red, and the unsignalled demos.
 
 ## Not tied to a step
 
@@ -84,9 +44,10 @@ block". `Train.derailment(reason)` fires for every derailment, which is the hook
   `platform_length` against the trains a route sends.
 - **The route display is undecided**, like the turnout and signal ones: icons floating over each
   locomotive or a list ([ui.md](ui.md)). Whoever settles it deletes the loser.
-- **The player's keys are physical keycodes, not `InputMap` actions**: Space and Backspace
-  (`CameraRig`) and Esc (`RoundUi`), against the rule that gameplay input goes through the
-  `InputMap`. Rebindable keys want `stop_go`, `restart` and `pause` actions, all three at once.
+- **Most of the player's keys are physical keycodes, not `InputMap` actions**: Space and
+  Backspace (`CameraRig`) and Esc (`RoundUi`), against the rule that gameplay input goes through
+  the `InputMap`. Step 10's two (`reverse_train`, `override_lock`) are actions; rebindable keys
+  want `stop_go`, `restart` and `pause` actions for the other three.
 - **The route display's switch is debug-only.** Which of the list and the icons show
   (`RouteIcons.mode`) and the list's names (`RouteListView.show_names`) are rows of the *Routes*
   debug panel, so with the column hidden a player cannot change them. Step 9's menu has no

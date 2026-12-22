@@ -115,6 +115,10 @@ class Step:
 	var blocking_signal: RailSignal
 	## True when the walk ran off the end of a rail with nothing attached to it.
 	var at_dead_end: bool
+	## True when the walk came round a loop onto track it had already covered, in
+	## the same direction, and stopped there rather than going round again. Only a
+	## long walk - a block's - ever gets that far.
+	var looped: bool
 	## Every stretch of rail covered on the way, in order - one per rail the walk
 	## was on. What a train's body is standing on, when the walk is one of the two
 	## that place it; see [method Train.occupied_spans].
@@ -176,9 +180,14 @@ class Step:
 ## red or green - the end of the stretch that signal protects, which is what a new
 ## train needs free before it is put down ([TrainSpawner]). That signal is then
 ## [member Step.blocking_signal] even at clear.
+##
+## [param oncoming], with [param any_aspect], turns the signals round: the walk
+## stops at the first signal governing the *opposite* way - the one that holds a
+## train coming towards where the walk began. How far a set of points can be
+## reached from without passing a signal, which is what locks them.
 static func walk(rail: Rail, distance: float, direction: int, length: float,
 		signals_from := IGNORE_SIGNALS, excused: Array[RailSignal] = [],
-		any_aspect := false) -> Step:
+		any_aspect := false, oncoming := false) -> Step:
 	var step := Step.new()
 	step.rail = rail
 	step.direction = 1 if direction >= 0 else -1
@@ -192,7 +201,7 @@ static func walk(rail: Rail, distance: float, direction: int, length: float,
 	for _hop in MAX_HOPS:
 		if remaining <= EPSILON:
 			return step
-		var ahead := _next_stop(step, signals_from, excused, any_aspect)
+		var ahead := _next_stop(step, signals_from, excused, any_aspect, oncoming)
 		var turnout := ahead.turnout
 		var gap := absf(ahead.distance - step.distance)
 		# `gap - EPSILON`, not `gap`: travel that would leave the walk resting a
@@ -218,6 +227,9 @@ static func walk(rail: Rail, distance: float, direction: int, length: float,
 		var exit := turnout.traverse(step.rail, step.distance, step.direction)
 		if exit == null:
 			step.blocking_turnout = turnout
+			return step
+		if _entered_before(step, exit):
+			step.looped = true
 			return step
 		step.rail = exit.rail
 		step.distance = exit.rail.clamp_distance(exit.distance)
@@ -249,7 +261,7 @@ class _Stop:
 ## be allowed through is harmless; being let through points a signal was holding
 ## it at is not.
 static func _next_stop(step: Step, signals_from: float, excused: Array[RailSignal],
-		any_aspect: bool) -> _Stop:
+		any_aspect: bool, oncoming := false) -> _Stop:
 	var stop := _Stop.new()
 	stop.distance = step.rail.rail_length() if step.direction > 0 else 0.0
 	for node in step.rail.attachments():
@@ -267,8 +279,9 @@ static func _next_stop(step: Step, signals_from: float, excused: Array[RailSigna
 		var rail_signal := node as RailSignal
 		if rail_signal == null:
 			continue
-		if not (rail_signal.applies_to(step.rail, step.direction) if any_aspect
-				else rail_signal.blocks(step.rail, step.direction)):
+		var governed := -step.direction if oncoming else step.direction
+		if not (rail_signal.applies_to(step.rail, governed) if any_aspect
+				else rail_signal.blocks(step.rail, governed)):
 			continue
 		if excused.has(rail_signal):
 			continue
@@ -283,6 +296,16 @@ static func _next_stop(step: Step, signals_from: float, excused: Array[RailSigna
 			stop.turnout = null
 			stop.rail_signal = rail_signal
 	return stop
+
+
+## Whether the walk has already set off from where [param exit] would put it, the
+## same way: once round a loop, and the next lap would only repeat the first.
+static func _entered_before(step: Step, exit: Turnout.Exit) -> bool:
+	for span in step.spans:
+		if (span.rail == exit.rail and absf(span.from - exit.distance) <= EPSILON
+				and signf(span.to - span.from) == signf(exit.direction)):
+			return true
+	return false
 
 
 ## Whether [param at] is strictly ahead of the walk and no further than

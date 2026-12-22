@@ -153,7 +153,8 @@ greyed, the marker goes black, and nothing - throttle, release, a rolling start,
 - **Any part of one train touching any part of another.** Every car's body box against every
   car of every other train within reach, an exact oriented-box test in 3D (so a train on a bridge
   does not touch one in the tunnel under it). Both trains derail. Trains do not see each other,
-  so nothing brakes for a train ahead - keeping them apart is step 10's blocks.
+  so nothing brakes for a train ahead - keeping them apart is the interlocking's job
+  ([blocks.md](blocks.md)).
 - **Running into points set against it**, at any speed above a crawl, or **into a buffer it found
   too late** - above.
 
@@ -197,11 +198,12 @@ orbiting and zooming keep it). A moving train is followed a little behind, the l
 speed over `FOCUS_RATE`. The train finds the rig by group
 (`Train.CAMERA_GROUP`), not by class name.
 
-Selecting replaces `[Tab]`, and is what Space and the train panel's keys act on - see
+Selecting replaces `[Tab]`, and is what Space, R and the train panel's keys act on - see
 [ui.md](ui.md). **Space** (stop / go / let go) and **Backspace** (restart) are the player's since
-step 8, on the camera rig and live whether or not the debug column is showing. Reverse, turn
-round, the end behaviour and the consist keys stay debug keys: in the game proper the player
-drives trains only through signals and points - and Space, the one stop the player has.
+step 8, on the camera rig and live whether or not the debug column is showing. **R** (reverse,
+the `reverse_train` action, handled by the selected train itself) is the player's since step 10,
+and a train backing up goes at most half its `max_speed` ([blocks.md](blocks.md)). Turn round,
+the end behaviour and the consist keys stay debug keys.
 
 ## Debug aids
 

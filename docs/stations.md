@@ -170,11 +170,10 @@ added under `trains_parent` (a sibling called `Trains` unless set). Exports: `ma
 - `spawn_at(route, entry, track, type)` places one train by hand - what the tests do - and
   `spawn_random` is nothing but a loop of dice that ends in it.
 
-The spawner's sector is the stretch up to one signal, not a block: **past that signal trains do
-not look for each other.** It stops a train being put on top of, or behind, one that is still
-waiting to come in; a train the player has let in and held at the next red, with another running
-up behind it, is a collision waiting to happen until step 10
-([further_development.md](further_development.md)).
+The spawner's sector is the stretch up to the first signal ahead. It stops a train being put on
+top of, or behind, one that is still waiting to come in, and since step 10 it also waits while a
+green signal's block overlaps the sector - a train already on its way in. Past that signal the
+interlocking keeps trains apart ([blocks.md](blocks.md)).
 
 ## Liveries
 

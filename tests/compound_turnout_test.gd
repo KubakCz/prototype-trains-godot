@@ -193,7 +193,16 @@ func test_the_assembly_widget_follows_the_turnout_caption() -> void:
 			"with no text the widget gives up the caption's strip")
 
 
+## The compound demo has trains and no signals: to the interlocking it is one big
+## block, every assembly in reach of a train and locked. The click tests are about
+## the click, so they turn locking off; after_each puts it back.
+func after_each() -> void:
+	Interlocking.locking_enabled = true
+	await super.after_each()
+
+
 func test_clicking_the_widget_cycles_the_assembly() -> void:
+	Interlocking.locking_enabled = false
 	await frames(2)
 	var widget := _overlay().widget_for(three_way)
 	if not assert_not_null(widget, "the three-way has a widget"):
@@ -206,11 +215,21 @@ func test_clicking_the_widget_cycles_the_assembly() -> void:
 ## Any member's 3D marker is a way in, because the points really are there; it
 ## cycles the whole assembly rather than throwing only itself.
 func test_a_click_on_any_member_cycles_the_whole_assembly() -> void:
+	Interlocking.locking_enabled = false
 	member(scissors, "SouthEast").clicked.emit()
 	note("after a click on SouthEast: members %s" % member_letters(scissors))
 	assert_eq(scissors.position_label(scissors.compound_position), "CROSS",
 			"a click on one member crossed the whole assembly")
 	assert_eq(member_letters(scissors), "RRRR", "every member moved, not just the one clicked")
+
+
+## Locking on, the same click is refused: with no signal anywhere every train can
+## reach every assembly.
+func test_with_locking_on_a_train_anywhere_locks_the_assembly() -> void:
+	assert_ne(Interlocking.instance.compound_lock(scissors), Interlocking.Lock.NONE,
+			"the scissors is locked while the demo has trains and no signals")
+	member(scissors, "SouthEast").clicked.emit()
+	assert_eq(member_letters(scissors), "NNNN", "and a click on a member moves nothing")
 
 
 ## Worked in pairs, like the crossovers: both straight routes, or both slip roads.

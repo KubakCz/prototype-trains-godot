@@ -196,6 +196,27 @@ func test_the_balloon_loop_turns_a_train_round() -> void:
 	assert_false(step.is_blocked(), "without being held on the way")
 
 
+## The outer track closed into a circuit - into the oval at BalloonEast rather than
+## the balloon, and back onto the north straight at WyeNorth - is a loop a walk
+## would lap for ever. Walked ignoring signals, as a block in a signal-less loop
+## would be, it stops where it came back onto track it had covered, saying so,
+## rather than running on for the whole length asked of it.
+func test_a_walk_round_a_closed_loop_stops_once_round() -> void:
+	var north_line := _rail("NorthLine")
+	var east: Turnout = _scene.get_node("Turnouts/BalloonEast")
+	var step := _walk(north_line, east.points_distance() - 50.0, 1, Interlocking.BLOCK_REACH, {
+		"Turnouts/BalloonEast": Turnout.Position.REVERSE,
+		"Turnouts/BalloonWest": Turnout.Position.NORMAL,
+		"Turnouts/WyeNorth": Turnout.Position.REVERSE,
+	})
+	note("%s @ %.1f m heading %+d after %.0f m  %s" % [step.rail.name, step.distance,
+			step.direction, step.travelled, step.describe()])
+	assert_true(step.looped, "the walk reports it came round the loop")
+	assert_false(step.is_blocked() or step.at_dead_end, "with nothing else stopping it")
+	assert_less(step.travelled, 5000.0, "after one lap, not the %.0f m asked of it" % Interlocking.BLOCK_REACH)
+	assert_true(step.covers(_rail("OuterLine"), 200.0), "having gone round the outer track")
+
+
 ## Up the north leg into the tail, where the line ends beyond the hill; and from
 ## there back down the south leg onto the oval.
 func test_the_wye_leads_into_the_tail_and_back_out_onto_the_other_straight() -> void:

@@ -108,12 +108,14 @@ func test_a_train_that_missed_a_station_gets_nothing_for_its_destination() -> vo
 func test_a_train_put_down_at_its_entry_station_scores_nothing_for_it() -> void:
 	# StationLocal enters at Central and runs to the Halt and out by the east gate: two
 	# points, the Halt's and the gate's. Central, where it was put down, gives none.
-	clear_all()
 	var game_round := _round(GameRound.Mode.ENDLESS)
 	var route: TrainRoute = spawner.get_node("StationLocal")
+	# Put down first and the line cleared after: the spawner keeps out of the block
+	# of any green ([Interlocking]).
 	var train := spawner.spawn_at(route, central, track_on(central, north_main), local_type)
 	if not assert_not_null(train, "a local is put down at Central"):
 		return
+	clear_all()
 	assert_eq(train.dwelling_at, central, "it stands at Central")
 	var train_id := train.get_instance_id()
 	await drive_until(func() -> bool:
@@ -133,12 +135,14 @@ func test_a_train_already_on_the_level_is_counted_too() -> void:
 
 
 func test_a_train_spawned_after_the_round_began_is_counted() -> void:
-	clear_all()
 	var game_round := _round(GameRound.Mode.ENDLESS)
 	var route: TrainRoute = spawner.get_node("Express")
+	# Put down first and the line cleared after: the spawner keeps out of the block
+	# of any green ([Interlocking]), and with every signal green that is everywhere.
 	var train := spawner.spawn_at(route, west_gate, west_gate.tracks()[0], express_type)
 	if not assert_not_null(train, "an express is spawned at the west gate"):
 		return
+	clear_all()
 	var train_id := train.get_instance_id()
 	await drive_until(func() -> bool:
 		return _gone(train_id) or (instance_from_id(train_id) as Train).dwelling_at != null, 12000)

@@ -73,8 +73,9 @@ func test_the_cycle_rows_belong_to_the_body() -> void:
 	assert_eq(_panels[1].control_buttons().size(), 4,
 			"the turnout section cycles the overlay mode, the schematic text and the "
 			+ "collapse rule, and switches the rail lines")
-	assert_eq(_panels[2].control_buttons().size(), 2,
-			"the signal section cycles the widget style and the collapse rule")
+	assert_eq(_panels[2].control_buttons().size(), 6,
+			"the signal section cycles the widget style and the collapse rule, then the "
+			+ "interlocking's locking, auto stop, put back and ctrl")
 
 
 ## What the rows are for. Pressing one has to move the overlay and say so in its
@@ -108,6 +109,29 @@ func test_a_cycle_row_advances_the_overlay() -> void:
 	_panels[2].control_buttons()[1].pressed.emit()
 	assert_ne(_overlay.signal_style, style, "the first signal row cycled the widget style")
 	assert_ne(_overlay.signal_collapse, rule, "the second cycled the collapse rule")
+
+
+## Step 10's four rows after the overlay's two. The settings are statics and
+## outlive the scene, so they go back to their defaults whatever happens.
+func test_the_signal_rows_switch_the_interlocking() -> void:
+	_panels[2].expanded = true
+	await frames(2)
+	var rows := _panels[2].control_buttons()
+	if not assert_eq(rows.size(), 6, "the signal section has six rows"):
+		return
+	rows[2].pressed.emit()
+	assert_false(Interlocking.locking_enabled, "the third row turns locking off")
+	rows[3].pressed.emit()
+	assert_false(Interlocking.auto_stop_enabled, "the fourth turns auto stop off")
+	rows[4].pressed.emit()
+	assert_eq(Interlocking.put_back, Interlocking.PutBack.ALWAYS, "the fifth cycles the put-back policy")
+	rows[5].pressed.emit()
+	assert_eq(Interlocking.ctrl_override, Interlocking.CtrlOverride.EVERYTHING, "the sixth cycles what ctrl overrides")
+	await frames(2)
+	rows = _panels[2].control_buttons()
+	assert_true(rows[2].text.contains("off") and rows[5].text.contains("EVERYTHING"),
+			"and the labels follow")
+	BlocksDemoCase.restore_defaults()
 
 
 ## The rails' own line drawing is off now that the track is a real mesh, and the

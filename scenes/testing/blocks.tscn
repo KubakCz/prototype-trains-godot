@@ -1,0 +1,467 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/ground.gd" id="ground"]
+[ext_resource type="Script" path="res://scripts/rails/rail.gd" id="rail"]
+[ext_resource type="Script" path="res://scripts/trains/train.gd" id="train"]
+[ext_resource type="Script" path="res://scripts/trains/wagon_type.gd" id="wagon_type"]
+[ext_resource type="Script" path="res://scripts/rails/turnout.gd" id="turnout"]
+[ext_resource type="Script" path="res://scripts/rails/compound_turnout.gd" id="compound"]
+[ext_resource type="Script" path="res://scripts/rails/crossing.gd" id="crossing"]
+[ext_resource type="Script" path="res://scripts/rails/rail_signal.gd" id="signal"]
+[ext_resource type="Script" path="res://scripts/track/track_mesher.gd" id="mesher"]
+[ext_resource type="Script" path="res://scripts/debug/camera_rig.gd" id="camera"]
+[ext_resource type="Script" path="res://scripts/debug/train_debug_panel.gd" id="train_panel"]
+[ext_resource type="Script" path="res://scripts/debug/turnout_debug_panel.gd" id="turnout_panel"]
+[ext_resource type="Script" path="res://scripts/debug/signal_debug_panel.gd" id="signal_panel"]
+[ext_resource type="Script" path="res://scripts/ui/marker_overlay.gd" id="overlay"]
+[ext_resource type="Script" path="res://scripts/debug/debug_column.gd" id="debug_column"]
+[ext_resource type="Resource" path="res://rolling_stock/passenger_locomotive.tres" id="loco_passenger"]
+[ext_resource type="Resource" path="res://rolling_stock/freight_locomotive.tres" id="loco_freight"]
+[ext_resource type="Resource" path="res://rolling_stock/shunting_locomotive.tres" id="loco_shunting"]
+[ext_resource type="Resource" path="res://rolling_stock/coach.tres" id="wagon_coach"]
+[ext_resource type="Resource" path="res://rolling_stock/freight_wagon.tres" id="wagon_freight"]
+
+[sub_resource type="ProceduralSkyMaterial" id="ProceduralSkyMaterial_1"]
+sky_horizon_color = Color(0.66, 0.7, 0.74, 1)
+ground_bottom_color = Color(0.22, 0.24, 0.24, 1)
+ground_horizon_color = Color(0.66, 0.7, 0.74, 1)
+
+[sub_resource type="Sky" id="Sky_1"]
+sky_material = SubResource("ProceduralSkyMaterial_1")
+
+[sub_resource type="Environment" id="Environment_1"]
+background_mode = 2
+sky = SubResource("Sky_1")
+tonemap_mode = 2
+ssao_enabled = true
+
+[sub_resource type="Curve3D" id="Curve3D_NorthMain"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 213.3333, 0, 0, -320.0, 0.25, -2.5, -213.3333, 0, 0, 0, 0, 0, 320.0, 0.25, -2.5),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_SouthMain"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 213.3333, 0, 0, -320.0, 0.25, 2.5, -213.3333, 0, 0, 0, 0, 0, 320.0, 0.25, 2.5),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_ScissorsDown"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 12.1152, 0, 0, -120.0, 0.25, -2.5, -12.1152, 0, 0, 0, 0, 0, -84.0, 0.25, 2.5),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_ScissorsUp"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 12.1152, 0, 0, -120.0, 0.25, 2.5, -12.1152, 0, 0, 0, 0, 0, -84.0, 0.25, -2.5),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_Siding"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 13.536, 0, 0, 120.0, 0.25, 2.5, -13.536, 0, 0, 13.3333, 0, 0, 160.0, 0.25, 9.5, -13.3333, 0, 0, 0, 0, 0, 200.0, 0.25, 9.5),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_Diagonal"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 26.6667, 0, 40.0, 180.0, 0.25, -60.0, -26.6667, 0, -40.0, 0, 0, 0, 260.0, 0.25, 60.0),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[node name="BlocksDemo" type="Node3D"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_1")
+
+[node name="Sun" type="DirectionalLight3D" parent="."]
+transform = Transform3D(0.6452, -0.628, 0.4352, 0, 0.5696, 0.822, -0.764, -0.5303, 0.3675, 0, 60, 0)
+light_energy = 1.3
+shadow_enabled = true
+directional_shadow_max_distance = 500.0
+
+[node name="Ground" type="MeshInstance3D" parent="." groups=["snap_surface"]]
+script = ExtResource("ground")
+size = Vector2(800.0, 260.0)
+subdivisions = 100
+hill_height = 0.0
+
+[node name="Rails" type="Node3D" parent="."]
+
+[node name="NorthMain" type="Path3D" parent="Rails" node_paths=PackedStringArray("surface_root")]
+curve = SubResource("Curve3D_NorthMain")
+script = ExtResource("rail")
+surface_root = NodePath("../../Ground")
+surface_offset = 0.25
+snap_on_ready = false
+
+[node name="SouthMain" type="Path3D" parent="Rails" node_paths=PackedStringArray("surface_root")]
+curve = SubResource("Curve3D_SouthMain")
+script = ExtResource("rail")
+surface_root = NodePath("../../Ground")
+surface_offset = 0.25
+snap_on_ready = false
+
+[node name="ScissorsDown" type="Path3D" parent="Rails" node_paths=PackedStringArray("surface_root")]
+curve = SubResource("Curve3D_ScissorsDown")
+script = ExtResource("rail")
+surface_root = NodePath("../../Ground")
+surface_offset = 0.25
+snap_on_ready = false
+
+[node name="ScissorsUp" type="Path3D" parent="Rails" node_paths=PackedStringArray("surface_root")]
+curve = SubResource("Curve3D_ScissorsUp")
+script = ExtResource("rail")
+surface_root = NodePath("../../Ground")
+surface_offset = 0.25
+snap_on_ready = false
+
+[node name="Siding" type="Path3D" parent="Rails" node_paths=PackedStringArray("surface_root")]
+curve = SubResource("Curve3D_Siding")
+script = ExtResource("rail")
+surface_root = NodePath("../../Ground")
+surface_offset = 0.25
+snap_on_ready = false
+
+[node name="Diagonal" type="Path3D" parent="Rails" node_paths=PackedStringArray("surface_root")]
+curve = SubResource("Curve3D_Diagonal")
+script = ExtResource("rail")
+surface_root = NodePath("../../Ground")
+surface_offset = 0.25
+snap_on_ready = false
+
+[node name="Turnouts" type="Node3D" parent="."]
+
+[node name="SidingPoints" type="Node3D" parent="Turnouts" groups=["turnouts"] node_paths=PackedStringArray("main_rail", "branch_rail")]
+script = ExtResource("turnout")
+main_rail = NodePath("../../Rails/SouthMain")
+main_distance = 440.0
+diverge_towards = 1
+branch_rail = NodePath("../../Rails/Siding")
+branch_end = 0
+
+[node name="Compounds" type="Node3D" parent="."]
+
+[node name="Scissors" type="Node3D" parent="Compounds" groups=["compound_turnouts"] node_paths=PackedStringArray("members")]
+script = ExtResource("compound")
+kind = 2
+members = [NodePath("NorthWest"), NodePath("SouthEast"), NodePath("SouthWest"), NodePath("NorthEast")]
+
+[node name="NorthWest" type="Node3D" parent="Compounds/Scissors" groups=["turnouts"] node_paths=PackedStringArray("main_rail", "branch_rail")]
+script = ExtResource("turnout")
+main_rail = NodePath("../../../Rails/NorthMain")
+main_distance = 200.0
+diverge_towards = 1
+branch_rail = NodePath("../../../Rails/ScissorsDown")
+branch_end = 0
+
+[node name="SouthEast" type="Node3D" parent="Compounds/Scissors" groups=["turnouts"] node_paths=PackedStringArray("main_rail", "branch_rail")]
+script = ExtResource("turnout")
+main_rail = NodePath("../../../Rails/SouthMain")
+main_distance = 236.0
+diverge_towards = 0
+branch_rail = NodePath("../../../Rails/ScissorsDown")
+branch_end = 1
+
+[node name="SouthWest" type="Node3D" parent="Compounds/Scissors" groups=["turnouts"] node_paths=PackedStringArray("main_rail", "branch_rail")]
+script = ExtResource("turnout")
+main_rail = NodePath("../../../Rails/SouthMain")
+main_distance = 200.0
+diverge_towards = 1
+branch_rail = NodePath("../../../Rails/ScissorsUp")
+branch_end = 0
+
+[node name="NorthEast" type="Node3D" parent="Compounds/Scissors" groups=["turnouts"] node_paths=PackedStringArray("main_rail", "branch_rail")]
+script = ExtResource("turnout")
+main_rail = NodePath("../../../Rails/NorthMain")
+main_distance = 236.0
+diverge_towards = 0
+branch_rail = NodePath("../../../Rails/ScissorsUp")
+branch_end = 1
+
+[node name="Crossings" type="Node3D" parent="."]
+
+[node name="ScissorsMiddle" type="Node3D" parent="Crossings" groups=["crossings"] node_paths=PackedStringArray("rail_a", "rail_b")]
+script = ExtResource("crossing")
+rail_a = NodePath("../../Rails/ScissorsDown")
+distance_a = 18.2072
+rail_b = NodePath("../../Rails/ScissorsUp")
+distance_b = 18.2072
+
+[node name="DiamondNorth" type="Node3D" parent="Crossings" groups=["crossings"] node_paths=PackedStringArray("rail_a", "rail_b")]
+script = ExtResource("crossing")
+rail_a = NodePath("../../Rails/NorthMain")
+distance_a = 538.3333
+rail_b = NodePath("../../Rails/Diagonal")
+distance_b = 69.1064
+
+[node name="DiamondSouth" type="Node3D" parent="Crossings" groups=["crossings"] node_paths=PackedStringArray("rail_a", "rail_b")]
+script = ExtResource("crossing")
+rail_a = NodePath("../../Rails/SouthMain")
+distance_a = 541.6666
+rail_b = NodePath("../../Rails/Diagonal")
+distance_b = 75.1156
+
+[node name="Signals" type="Node3D" parent="."]
+
+[node name="North-170East" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/NorthMain")
+distance = 150.0
+governs = 0
+
+[node name="North-170West" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/NorthMain")
+distance = 150.0
+governs = 1
+
+[node name="North-60East" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/NorthMain")
+distance = 260.0
+governs = 0
+
+[node name="North-60West" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/NorthMain")
+distance = 260.0
+governs = 1
+
+[node name="North180East" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/NorthMain")
+distance = 500.0
+governs = 0
+
+[node name="North180West" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/NorthMain")
+distance = 500.0
+governs = 1
+
+[node name="North260East" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/NorthMain")
+distance = 580.0
+governs = 0
+
+[node name="North260West" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/NorthMain")
+distance = 580.0
+governs = 1
+
+[node name="South-170East" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 150.0
+governs = 0
+
+[node name="South-170West" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 150.0
+governs = 1
+
+[node name="South-60East" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 260.0
+governs = 0
+
+[node name="South-60West" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 260.0
+governs = 1
+
+[node name="South180East" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 500.0
+governs = 0
+
+[node name="South180West" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 500.0
+governs = 1
+
+[node name="South260East" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 580.0
+governs = 0
+
+[node name="South260West" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 580.0
+governs = 1
+
+[node name="South90East" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 410.0
+governs = 0
+
+[node name="South90West" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 410.0
+governs = 1
+
+[node name="South160East" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 480.0
+governs = 0
+
+[node name="South160West" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 480.0
+governs = 1
+
+[node name="SouthLoneEast" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/SouthMain")
+distance = 360.0
+governs = 0
+
+[node name="SidingExit" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/Siding")
+distance = 30.0
+governs = 1
+
+[node name="SidingEntry" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/Siding")
+distance = 30.0
+governs = 0
+
+[node name="Diagonal45South" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/Diagonal")
+distance = 45.0
+governs = 0
+
+[node name="Diagonal45North" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/Diagonal")
+distance = 45.0
+governs = 1
+
+[node name="Diagonal100South" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/Diagonal")
+distance = 100.0
+governs = 0
+
+[node name="Diagonal100North" type="Node3D" parent="Signals" groups=["signals"] node_paths=PackedStringArray("rail")]
+script = ExtResource("signal")
+rail = NodePath("../../Rails/Diagonal")
+distance = 100.0
+governs = 1
+
+[node name="Trains" type="Node3D" parent="."]
+
+[node name="NorthTrain" type="Node3D" parent="Trains" groups=["trains"] node_paths=PackedStringArray("rail")]
+script = ExtResource("train")
+rail = NodePath("../../Rails/NorthMain")
+distance = 40
+facing = 1
+max_speed = 12
+end_behavior = 1
+locomotive = ExtResource("loco_passenger")
+wagons = Array[ExtResource("wagon_type")]([ExtResource("wagon_coach")])
+
+[node name="SouthTrain" type="Node3D" parent="Trains" groups=["trains"] node_paths=PackedStringArray("rail")]
+script = ExtResource("train")
+rail = NodePath("../../Rails/SouthMain")
+distance = 40
+facing = 1
+max_speed = 10
+end_behavior = 1
+locomotive = ExtResource("loco_freight")
+wagons = Array[ExtResource("wagon_type")]([ExtResource("wagon_freight")])
+load_factor = 1.0
+
+[node name="SidingTrain" type="Node3D" parent="Trains" groups=["trains"] node_paths=PackedStringArray("rail")]
+script = ExtResource("train")
+rail = NodePath("../../Rails/Siding")
+distance = 60
+facing = -1
+max_speed = 8
+end_behavior = 0
+locomotive = ExtResource("loco_shunting")
+
+[node name="DiagonalTrain" type="Node3D" parent="Trains" groups=["trains"] node_paths=PackedStringArray("rail")]
+script = ExtResource("train")
+rail = NodePath("../../Rails/Diagonal")
+distance = 18
+facing = 1
+max_speed = 8
+end_behavior = 1
+locomotive = ExtResource("loco_shunting")
+
+[node name="Track" type="Node3D" parent="."]
+script = ExtResource("mesher")
+
+[node name="CameraRig" type="Node3D" parent="." node_paths=PackedStringArray("camera")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 0)
+script = ExtResource("camera")
+camera = NodePath("Camera3D")
+yaw_degrees = 0.0
+pitch_degrees = -55.0
+zoom = 420.0
+max_zoom = 900.0
+
+[node name="Camera3D" type="Camera3D" parent="CameraRig"]
+far = 3000.0
+
+[node name="DebugUi" type="CanvasLayer" parent="."]
+
+[node name="MarkerOverlay" type="Control" parent="DebugUi" node_paths=PackedStringArray("camera")]
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("overlay")
+camera = NodePath("../../CameraRig/Camera3D")
+
+[node name="Panels" type="VBoxContainer" parent="DebugUi"]
+offset_left = 12.0
+offset_top = 12.0
+mouse_filter = 2
+theme_override_constants/separation = 8
+script = ExtResource("debug_column")
+
+[node name="TrainDebugPanel" type="PanelContainer" parent="DebugUi/Panels"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+script = ExtResource("train_panel")
+
+[node name="TurnoutDebugPanel" type="PanelContainer" parent="DebugUi/Panels" node_paths=PackedStringArray("overlay")]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+script = ExtResource("turnout_panel")
+overlay = NodePath("../../MarkerOverlay")
+
+[node name="SignalDebugPanel" type="PanelContainer" parent="DebugUi/Panels" node_paths=PackedStringArray("overlay")]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+script = ExtResource("signal_panel")
+overlay = NodePath("../../MarkerOverlay")
